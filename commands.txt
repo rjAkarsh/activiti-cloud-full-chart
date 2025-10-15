@@ -1,0 +1,63 @@
+# update dependencies
+helm dependency update charts/activiti-cloud-full-example
+
+# run the install command
+minikube addons enable ingress
+
+helm upgrade --install \
+  --atomic --create-namespace --namespace activiti \
+  --version 8.7.1 \
+  --timeout 60m \
+  -f values.yaml \
+  activiti-example-871 charts/activiti-cloud-full-example
+
+helm upgrade --install \
+  --atomic --create-namespace --namespace activiti \
+  --timeout 60m \
+  -f values.yaml \
+  activiti-example-871 charts/activiti-cloud-full-example
+
+
+kubectl get pods --namespace activiti --watch
+
+kubectl config get-contexts
+kubectl config use-context minikube
+
+
+helm upgrade --install ingress-nginx ingress-nginx \
+  --repo https://kubernetes.github.io/ingress-nginx \
+  --namespace ingress-nginx --create-namespace
+
+helm uninstall --namespace activiti activiti-example
+
+kubectl delete namespace activiti
+
+
+helm install --atomic --create-namespace --namespace kafka-test kafka-test ./charts/bitnami/kafka
+
+Get the application URLs:
+
+Activiti Gateway         : http://192.168.67.2.nip.io
+Activiti Identity        : http://192.168.67.2.nip.io 
+
+Activiti Runtime Bundle  : http://192.168.67.2.nip.io/rb
+Activiti Cloud Connector : http://192.168.67.2.nip.io/example-cloud-connector
+Activiti Query           : http://192.168.67.2.nip.io/query
+Activiti Audit           : http://192.168.67.2.nip.io/audit
+Notifications GraphiQL   : http://192.168.67.2.nip.io/notifications/graphiql
+Notifications WebSockets : http://192.168.67.2.nip.io/notifications/ws/graphql
+Notifications Graphql    : http://192.168.67.2.nip.io/notifications/graphql
+
+
+Get the application URLs:
+
+Activiti Gateway         : http://host.docker.internal
+Activiti Identity        : http://host.docker.internal/auth
+
+Activiti Runtime Bundle  : http://host.docker.internal/rb
+Activiti Cloud Connector : http://host.docker.internal/example-cloud-connector
+Activiti Query           : http://host.docker.internal/query
+Activiti Audit           : http://host.docker.internal/audit
+Notifications GraphiQL   : http://host.docker.internal/notifications/graphiql
+Notifications WebSockets : http://host.docker.internal/notifications/ws/graphql
+Notifications Graphql    : http://host.docker.internal/notifications/graphql

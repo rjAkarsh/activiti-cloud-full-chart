@@ -4,4 +4,36 @@ global:
   keycloak:
     host: host.docker.internal
     clientSecretName: activiti-keycloak-client
-    useExistingClientSecret: true
+    clientSecret: "secret"
+  messaging:
+    broker: kafka
+    partitioned: true
+    partitionCount: 1
+
+kafka:
+  enabled: true
+
+rabbitmq:
+  enabled: false
+
+activiti-cloud-query:
+  ingress:
+    enabled: true
+    pathType: ImplementationSpecific
+    annotations:
+      nginx.ingress.kubernetes.io/use-regex: "true"
+  replicaCount: 1
+
+activiti-cloud-audit:
+  ingress:
+    enabled: true
+    pathType: ImplementationSpecific
+    annotations:
+      nginx.ingress.kubernetes.io/use-regex: "true"
+
+activiti-cloud-notifications-service:
+  ingress:
+    enabled: true
+    pathType: ImplementationSpecific
+    annotations:
+      nginx.ingress.kubernetes.io/use-regex: "true"

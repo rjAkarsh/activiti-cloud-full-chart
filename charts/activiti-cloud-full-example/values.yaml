@@ -64,9 +64,9 @@ global:
     # global.messaging.partitionCount -- configures number of partitioned consumers
     partitionCount: 2
   rabbitmq:
-    host: 'rabbitmq'
-    username: guest
-    password: guest
+    host: "rabbitmq"
+    username: admin
+    password: admin
     extraEnv: ""
   #      - name: SPRING_RABBITMQ_PASSWORD
   #        valueFrom:
@@ -77,7 +77,7 @@ global:
   ## Kafka Configuration
   kafka:
     ## global.kafka.brokers -- Multiple brokers can be provided in a comma separated list, e.g. host1:port1,host2:port2
-    brokers: 'kafka'
+    brokers: "kafka"
     extraEnv: |
       - name: ACT_AUDIT_PRODUCER_TRANSACTION_ID_PREFIX
         value: ""
@@ -89,12 +89,15 @@ activiti-cloud-identity:
   serviceAccount:
     create: false
   postgresql:
+    image:
+      repository: bitnamilegacy/postgresql
+      tag: 11.8.0
     persistence:
       enabled: true
     commonAnnotations:
       application: keycloak
     nameOverride: postgresql-id
-    postgresqlPassword: "keycloak"
+    postgresqlPassword: "admin"
     resources:
       requests:
         cpu: 300m
@@ -123,9 +126,9 @@ activiti-cloud-identity:
   username: admin
   password: admin
   persistence:
-    deployPostgres: true
+    deployPostgres: false
     dbVendor: postgres
-    dbPassword: keycloak
+    dbPassword: admin
   extraVolumes: |
     - name: realm-secret
       secret:
@@ -367,7 +370,10 @@ activiti-cloud-identity-adapter:
       value: ".*"
 postgresql:
   enabled: true
-  postgresqlPassword: password
+  postgresqlPassword: admin
+  image:
+    repository: bitnamilegacy/postgresql
+    tag: 11.8.0
   resources:
     requests:
       cpu: 350m
@@ -379,8 +385,8 @@ rabbitmq:
   enabled: true
   extraPlugins: ""
   auth:
-    username: guest
-    password: guest
+    username: admin
+    password: admin
     erlangCookie: ylY79lOdNUWsJEwAGdVQnhjSazV4QZKO=
   livenessProbe:
     timeoutSeconds: 90
@@ -585,15 +591,36 @@ activiti-cloud-connector:
 ## https://github.com/bitnami/charts/blob/master/bitnami/kafka/values.yaml
 ##
 kafka:
+  image:
+    repository: bitnamilegacy/kafka
+    tag: 2.8.0
   fullnameOverride: kafka
   enabled: false
   replicaCount: 1
   offsetsTopicReplicationFactor: 1
+
+  livenessProbe:
+    enabled: true
+    initialDelaySeconds: 60
+    timeoutSeconds: 5
+    # failureThreshold: 3
+    # periodSeconds: 10
+    # successThreshold: 1
+  readinessProbe:
+    enabled: true
+    initialDelaySeconds: 60
+    failureThreshold: 6
+    timeoutSeconds: 5
+    # periodSeconds: 10
+    # successThreshold: 1
   ##
   ## Zookeeper chart configuration
   ##
   ## https://github.com/bitnami/charts/blob/master/bitnami/zookeeper/values.yaml
   ##
   zookeeper:
+    image:
+      repository: bitnamilegacy/zookeeper
+      tag: 3.7.0
     fullnameOverride: zookeeper
     replicaCount: 1
