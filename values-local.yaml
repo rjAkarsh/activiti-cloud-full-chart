@@ -1,0 +1,75 @@
+global:
+  gateway:
+    host: host.docker.internal
+  keycloak:
+    host: host.docker.internal
+    clientSecretName: activiti-keycloak-client
+    clientSecret: "secret"
+  messaging:
+    broker: kafka
+    partitioned: true
+    partitionCount: 1
+
+  kafka:
+    brokers: host.docker.internal:19092
+
+kafka:
+  enabled: false
+
+postgresql:
+  enabled: false
+
+rabbitmq:
+  enabled: false
+
+activiti-cloud-identity:
+  postgresql:
+    enabled: false
+  persistence:
+    deployPostgres: false
+    dbVendor: postgres
+  extraEnv: |
+    - name: KEYCLOAK_USER
+      value: admin
+    - name: KEYCLOAK_PASSWORD
+      value: admin
+    - name: PROXY_ADDRESS_FORWARDING
+      value: "true"
+    - name: KEYCLOAK_IMPORT
+      value: /realm/realm.json
+    - name: DB_VENDOR
+      value: POSTGRES
+    - name: DB_ADDR
+      value: host.docker.internal
+    - name: DB_PORT
+      value: "5432"
+    - name: DB_DATABASE
+      value: activiti
+    - name: DB_USER
+      value: admin
+    - name: DB_PASSWORD
+      value: admin
+
+runtime-bundle:
+  postgresql:
+    enabled: false
+  db:
+    uri: jdbc:postgresql://host.docker.internal:5432/activiti
+    username: admin
+    password: admin
+    driver: org.postgresql.Driver
+
+activiti-cloud-query:
+  ingress:
+    enabled: true
+    pathType: ImplementationSpecific
+    annotations:
+      nginx.ingress.kubernetes.io/use-regex: "true"
+  replicaCount: 1
+  postgresql:
+    enabled: false
+  db:
+    uri: jdbc:postgresql://host.docker.internal:5432/activiti
+    username: admin
+    password: admin
+    driver: org.postgresql.Driver

@@ -10,25 +10,54 @@ global:
     partitioned: true
     partitionCount: 1
 
+  kafka:
+    brokers: kafka:9092
+
 kafka:
-  enabled: true
-  fullnameOverride: kafka
+  enabled: false
 
-  rbac:
-    create: true
-
-  externalAccess:
-    enabled: true
-    service:
-      type: LoadBalancer
-      ports:
-        external: 19092
-    autoDiscovery:
-      enabled: true
-      serviceType: LoadBalancer
+postgresql:
+  enabled: false
 
 rabbitmq:
   enabled: false
+
+activiti-cloud-identity:
+  postgresql:
+    enabled: false
+  persistence:
+    deployPostgres: false
+    dbVendor: postgres
+  extraEnv: |
+    - name: KEYCLOAK_USER
+      value: admin
+    - name: KEYCLOAK_PASSWORD
+      value: admin
+    - name: PROXY_ADDRESS_FORWARDING
+      value: "true"
+    - name: KEYCLOAK_IMPORT
+      value: /realm/realm.json
+    - name: DB_VENDOR
+      value: POSTGRES
+    - name: DB_ADDR
+      value: postgres.activiti.svc.cluster.local
+    - name: DB_PORT
+      value: "5432"
+    - name: DB_DATABASE
+      value: activiti
+    - name: DB_USER
+      value: admin
+    - name: DB_PASSWORD
+      value: admin
+
+runtime-bundle:
+  postgresql:
+    enabled: false
+  db:
+    uri: jdbc:postgresql://postgres.activiti.svc.cluster.local:5432/activiti
+    username: admin
+    password: admin
+    driver: org.postgresql.Driver
 
 activiti-cloud-query:
   ingress:
@@ -37,17 +66,10 @@ activiti-cloud-query:
     annotations:
       nginx.ingress.kubernetes.io/use-regex: "true"
   replicaCount: 1
-
-activiti-cloud-audit:
-  ingress:
-    enabled: true
-    pathType: ImplementationSpecific
-    annotations:
-      nginx.ingress.kubernetes.io/use-regex: "true"
-
-activiti-cloud-notifications-service:
-  ingress:
-    enabled: true
-    pathType: ImplementationSpecific
-    annotations:
-      nginx.ingress.kubernetes.io/use-regex: "true"
+  postgresql:
+    enabled: false
+  db:
+    uri: jdbc:postgresql://postgres.activiti.svc.cluster.local:5432/activiti
+    username: admin
+    password: admin
+    driver: org.postgresql.Driver
