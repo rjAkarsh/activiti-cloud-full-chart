@@ -5,17 +5,26 @@ helm dependency update charts/activiti-cloud-full-example
 minikube addons enable ingress
 
 helm upgrade --install \
-  --atomic --create-namespace --namespace activiti \
+  --rollback-on-failure \
+  --create-namespace --namespace activiti \
   --version 8.7.1 \
   --timeout 60m \
   -f values.yaml \
   activiti-example-871 charts/activiti-cloud-full-example
 
 helm upgrade --install \
-  --atomic --create-namespace --namespace activiti \
+  --rollback-on-failure \
+  --create-namespace --namespace activiti \
   --timeout 60m \
   -f values.yaml \
   activiti-example-871 charts/activiti-cloud-full-example
+
+# To upgrade the release
+helm upgrade activiti-example-871 charts/activiti-cloud-full-example \
+  --namespace activiti \
+  --atomic \
+  --timeout 60m \
+  -f values.yaml
 
 
 kubectl get pods --namespace activiti --watch

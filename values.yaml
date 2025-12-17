@@ -12,6 +12,20 @@ global:
 
 kafka:
   enabled: true
+  fullnameOverride: kafka
+
+  rbac:
+    create: true
+
+  externalAccess:
+    enabled: true
+    service:
+      type: LoadBalancer
+      ports:
+        external: 19092
+    autoDiscovery:
+      enabled: true
+      serviceType: LoadBalancer
 
 rabbitmq:
   enabled: false

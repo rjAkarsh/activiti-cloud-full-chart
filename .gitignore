@@ -33,3 +33,5 @@ requirements.lock
 /*.tgz
 
 node_modules/
+
+**/charts-extracted/
