@@ -44,7 +44,7 @@ activiti-cloud-identity:
     - name: DB_PORT
       value: "5432"
     - name: DB_DATABASE
-      value: activiti
+      value: activiti_identity_db
     - name: DB_USER
       value: admin
     - name: DB_PASSWORD
@@ -54,7 +54,7 @@ approval-workflow-runtime-bundle:
   postgresql:
     enabled: false
   db:
-    uri: jdbc:postgresql://postgres.activiti.svc.cluster.local:5432/activiti
+    uri: jdbc:postgresql://postgres.activiti.svc.cluster.local:5432/activiti_approval_workflow_db
     username: admin
     password: admin
     driver: org.postgresql.Driver
@@ -63,7 +63,7 @@ diagnostic-runtime-bundle:
   postgresql:
     enabled: false
   db:
-    uri: jdbc:postgresql://postgres.activiti.svc.cluster.local:5432/activiti
+    uri: jdbc:postgresql://postgres.activiti.svc.cluster.local:5432/activiti_diagnostic_db
     username: admin
     password: admin
     driver: org.postgresql.Driver
@@ -78,7 +78,22 @@ activiti-cloud-query:
   postgresql:
     enabled: false
   db:
-    uri: jdbc:postgresql://postgres.activiti.svc.cluster.local:5432/activiti
+    uri: jdbc:postgresql://postgres.activiti.svc.cluster.local:5432/activiti_query_db
+    username: admin
+    password: admin
+    driver: org.postgresql.Driver
+
+activiti-cloud-consumer:
+  ingress:
+    enabled: true
+    pathType: ImplementationSpecific
+    annotations:
+      nginx.ingress.kubernetes.io/use-regex: "true"
+  replicaCount: 1
+  postgresql:
+    enabled: false
+  db:
+    uri: jdbc:postgresql://postgres.activiti.svc.cluster.local:5432/activiti_query_db
     username: admin
     password: admin
     driver: org.postgresql.Driver
