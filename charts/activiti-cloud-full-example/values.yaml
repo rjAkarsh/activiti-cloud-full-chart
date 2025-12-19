@@ -396,7 +396,8 @@ rabbitmq:
       memory: 1500Mi
     limits:
       memory: 1500Mi
-runtime-bundle:
+
+approval-workflow-runtime-bundle:
   enabled: true
   nameOverride: approval-workflow-runtime-bundle
   fullnameOverride: approval-workflow-runtime-bundle
@@ -438,8 +439,49 @@ runtime-bundle:
       value: "true"
     - name: SERVER_TOMCAT_INTERNALPROXIES
       value: ".*"
-    - name: ACTIVITI_CLOUD_APPLICATION_NAME
-      value: "approval-workflow"
+
+diagnostic-runtime-bundle:
+  enabled: true
+  nameOverride: diagnostic-runtime-bundle
+  fullnameOverride: diagnostic-runtime-bundle
+  service:
+    name: rb-diagnostic
+  javaOpts:
+    xmx: 2048m
+    xms: 512m
+  image:
+    repository: diagnostic-runtime-bundle
+    tag: latest
+    pullPolicy: Never
+  ingress:
+    path: /rb-diagnostic
+    annotations:
+      kubernetes.io/ingress.class: nginx
+      nginx.ingress.kubernetes.io/enable-cors: "true"
+      nginx.ingress.kubernetes.io/cors-allow-headers: Authorization, Content-Type, Accept
+  postgresql:
+    enabled: true
+  messaging:
+    enabled: true
+    role: producer
+  resources:
+    limits:
+      cpu: "2"
+      memory: 2048Mi
+    requests:
+      cpu: 200m
+      memory: 512Mi
+  readinessProbe:
+    path: '{{ tpl .Values.ingress.path . | trimSuffix "/" }}/actuator/health/readiness'
+  livenessProbe:
+    path: '{{ tpl .Values.ingress.path . | trimSuffix "/" }}/actuator/health/liveness'
+  extraEnv: |-
+    - name: SERVER_SERVLET_CONTEXTPATH
+      value: "{{ tpl .Values.ingress.path . }}"
+    - name: SERVER_USEFORWARDHEADERS
+      value: "true"
+    - name: SERVER_TOMCAT_INTERNALPROXIES
+      value: ".*"
 
 activiti-cloud-query:
   enabled: true

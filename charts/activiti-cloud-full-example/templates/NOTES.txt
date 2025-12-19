@@ -19,8 +19,11 @@ Get the application URLs:
 
 Activiti Gateway         : {{ template "common.gateway-url" . }}
 Activiti Identity        : {{ template "common.keycloak-url" . }}
-{{ if index .Values "runtime-bundle" "enabled" }}
-Activiti Runtime Bundle  : {{ template "common.gateway-url" . }}{{ index .Values "runtime-bundle" "ingress" "path" }}
+{{ if index .Values "approval-workflow-runtime-bundle" "enabled" }}
+Activiti Approval RB     : {{ template "common.gateway-url" . }}{{ index .Values "approval-workflow-runtime-bundle" "ingress" "path" }}
+{{- end -}}
+{{ if index .Values "diagnostic-runtime-bundle" "enabled" }}
+Activiti Diagnostic RB   : {{ template "common.gateway-url" . }}{{ index .Values "diagnostic-runtime-bundle" "ingress" "path" }}
 {{- end -}}
 {{ if index .Values "activiti-cloud-connector" "enabled" }}
 Activiti Cloud Connector : {{ template "common.gateway-url" . }}{{ index .Values "activiti-cloud-connector" "ingress" "path" }}
