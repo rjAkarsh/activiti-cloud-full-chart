@@ -8,7 +8,7 @@ global:
   messaging:
     broker: kafka
     partitioned: true
-    partitionCount: 1
+    partitionCount: 3
 
   kafka:
     brokers: kafka:9092

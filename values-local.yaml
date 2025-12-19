@@ -8,7 +8,7 @@ global:
   messaging:
     broker: kafka
     partitioned: true
-    partitionCount: 1
+    partitionCount: 2
 
   kafka:
     brokers: host.docker.internal:19092

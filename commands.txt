@@ -4,6 +4,15 @@ helm dependency update charts/activiti-cloud-full-example
 # run the install command
 minikube addons enable ingress
 
+# Dry Run
+helm install --dry-run --debug \
+  --create-namespace --namespace activiti-debug \
+  --version 8.7.1 \
+  -f values-local.yaml \
+  activiti-871-debug charts/activiti-cloud-full-example \
+  > rendered.yaml
+
+
 # Local deployment
 helm upgrade --install \
   --rollback-on-failure \

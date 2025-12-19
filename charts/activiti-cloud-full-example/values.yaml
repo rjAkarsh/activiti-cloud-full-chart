@@ -82,6 +82,7 @@ global:
 activiti-cloud-identity:
   enabled: true
   nameOverride: keycloak
+  replicas: 1
   rbac:
     create: false
   serviceAccount:
@@ -335,6 +336,13 @@ activiti-cloud-identity-adapter:
   nameOverride: activiti-cloud-identity-adapter
   service:
     name: identity-adapter
+  replicaCount: 1
+  hpa:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    cpu: 80
+    memory: "512Mi"
   image:
     repository: activiti/activiti-cloud-identity-adapter
     tag: 8.7.1
@@ -403,6 +411,13 @@ approval-workflow-runtime-bundle:
   fullnameOverride: approval-workflow-runtime-bundle
   service:
     name: rb-approval-workflow
+  replicaCount: 1
+  hpa:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    cpu: 80
+    memory: "512Mi"
   javaOpts:
     xmx: 2048m
     xms: 512m
@@ -446,6 +461,13 @@ diagnostic-runtime-bundle:
   fullnameOverride: diagnostic-runtime-bundle
   service:
     name: rb-diagnostic
+  replicaCount: 1
+  hpa:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    cpu: 80
+    memory: "512Mi"
   javaOpts:
     xmx: 2048m
     xms: 512m
@@ -488,6 +510,13 @@ activiti-cloud-query:
   nameOverride: activiti-cloud-query
   service:
     name: query
+  replicaCount: 1
+  hpa:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    cpu: 80
+    memory: "512Mi"
   javaOpts:
     xmx: 2048m
     xms: 512m
@@ -551,6 +580,13 @@ activiti-cloud-consumer:
   nameOverride: activiti-cloud-consumer
   service:
     name: consumer
+  replicaCount: 1
+  hpa:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    cpu: 80
+    memory: "512Mi"
   javaOpts:
     xmx: 2048m
     xms: 512m
