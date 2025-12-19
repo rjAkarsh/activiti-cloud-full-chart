@@ -50,6 +50,15 @@ activiti-cloud-identity:
     - name: DB_PASSWORD
       value: admin
 
+activiti-cloud-identity-adapter:
+  postgresql:
+    enabled: false
+  db:
+    uri: jdbc:postgresql://host.docker.internal:5432/activiti_identity_adapter_db
+    username: admin
+    password: admin
+    driver: org.postgresql.Driver
+
 approval-workflow-runtime-bundle:
   postgresql:
     enabled: false
