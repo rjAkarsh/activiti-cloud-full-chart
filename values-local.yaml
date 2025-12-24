@@ -6,6 +6,8 @@ global:
     clientSecretName: activiti-keycloak-client
     clientSecret: "secret"
   messaging:
+    destinationPrefix: activiti.local
+    destinationSeparator: .
     broker: kafka
     partitioned: true
     partitionCount: 2

@@ -54,6 +54,9 @@ helm uninstall --namespace activiti activiti-example
 kubectl delete namespace activiti
 
 
+kafka-topics --list --bootstrap-server localhost:9092
+
+
 helm install --atomic --create-namespace --namespace kafka-test kafka-test ./charts/bitnami/kafka
 
 Get the application URLs:

@@ -1,0 +1,2906 @@
+NAME: activiti-871-debug
+LAST DEPLOYED: Fri Dec 19 15:09:19 2025
+NAMESPACE: activiti-debug
+STATUS: pending-install
+REVISION: 1
+DESCRIPTION: Dry run complete
+TEST SUITE: None
+USER-SUPPLIED VALUES:
+activiti-cloud-consumer:
+  db:
+    driver: org.postgresql.Driver
+    password: admin
+    uri: jdbc:postgresql://host.docker.internal:5432/activiti_query_db
+    username: admin
+  ingress:
+    annotations:
+      nginx.ingress.kubernetes.io/use-regex: "true"
+    enabled: true
+    pathType: ImplementationSpecific
+  postgresql:
+    enabled: false
+  replicaCount: 1
+activiti-cloud-identity:
+  extraEnv: |
+    - name: KEYCLOAK_USER
+      value: admin
+    - name: KEYCLOAK_PASSWORD
+      value: admin
+    - name: PROXY_ADDRESS_FORWARDING
+      value: "true"
+    - name: KEYCLOAK_IMPORT
+      value: /realm/realm.json
+    - name: DB_VENDOR
+      value: POSTGRES
+    - name: DB_ADDR
+      value: host.docker.internal
+    - name: DB_PORT
+      value: "5432"
+    - name: DB_DATABASE
+      value: activiti_identity_db
+    - name: DB_USER
+      value: admin
+    - name: DB_PASSWORD
+      value: admin
+  persistence:
+    dbVendor: postgres
+    deployPostgres: false
+  postgresql:
+    enabled: false
+activiti-cloud-identity-adapter:
+  db:
+    driver: org.postgresql.Driver
+    password: admin
+    uri: jdbc:postgresql://host.docker.internal:5432/activiti_identity_adapter_db
+    username: admin
+  postgresql:
+    enabled: false
+activiti-cloud-query:
+  db:
+    driver: org.postgresql.Driver
+    password: admin
+    uri: jdbc:postgresql://host.docker.internal:5432/activiti_query_db
+    username: admin
+  ingress:
+    annotations:
+      nginx.ingress.kubernetes.io/use-regex: "true"
+    enabled: true
+    pathType: ImplementationSpecific
+  postgresql:
+    enabled: false
+  replicaCount: 1
+approval-workflow-runtime-bundle:
+  db:
+    driver: org.postgresql.Driver
+    password: admin
+    uri: jdbc:postgresql://host.docker.internal:5432/activiti_approval_workflow_db
+    username: admin
+  postgresql:
+    enabled: false
+diagnostic-runtime-bundle:
+  db:
+    driver: org.postgresql.Driver
+    password: admin
+    uri: jdbc:postgresql://host.docker.internal:5432/activiti_diagnostic_db
+    username: admin
+  postgresql:
+    enabled: false
+global:
+  gateway:
+    host: host.docker.internal
+  kafka:
+    brokers: host.docker.internal:19092
+  keycloak:
+    clientSecret: secret
+    clientSecretName: activiti-keycloak-client
+    host: host.docker.internal
+  messaging:
+    broker: kafka
+    partitionCount: 1
+    partitioned: true
+kafka:
+  enabled: false
+postgresql:
+  enabled: false
+rabbitmq:
+  enabled: false
+
+COMPUTED VALUES:
+activiti-cloud-connector:
+  enabled: false
+  extraEnv: |-
+    - name: SERVER_SERVLET_CONTEXTPATH
+      value: "{{ tpl .Values.ingress.path . }}"
+    - name: SERVER_USEFORWARDHEADERS
+      value: "true"
+    - name: SERVER_TOMCAT_INTERNALPROXIES
+      value: ".*"
+  image:
+    pullPolicy: Always
+    repository: activiti/example-cloud-connector
+    tag: 8.7.1
+  ingress:
+    annotations:
+      kubernetes.io/ingress.class: nginx
+      nginx.ingress.kubernetes.io/cors-allow-headers: Authorization, Content-Type,
+        Accept
+      nginx.ingress.kubernetes.io/enable-cors: "true"
+    enabled: false
+    path: /example-cloud-connector
+  livenessProbe:
+    path: '{{ tpl .Values.ingress.path . | trimSuffix "/" }}/actuator/health/liveness'
+  messaging:
+    enabled: true
+  nameOverride: activiti-cloud-connector
+  readinessProbe:
+    path: '{{ tpl .Values.ingress.path . | trimSuffix "/" }}/actuator/health/readiness'
+  resources:
+    limits:
+      cpu: "1"
+      memory: 1024Mi
+    requests:
+      cpu: 150m
+      memory: 256Mi
+  service:
+    name: example-cloud-connector
+activiti-cloud-consumer:
+  args:
+  - -jar
+  - consumer.jar
+  db:
+    ddlAuto: none
+    driver: org.postgresql.Driver
+    password: admin
+    uri: jdbc:postgresql://host.docker.internal:5432/activiti_query_db
+    username: admin
+  enabled: false
+  extraEnv: |-
+    - name: SERVER_SERVLET_CONTEXTPATH
+      value: "{{ tpl .Values.ingress.path . }}"
+    - name: SERVER_USEFORWARDHEADERS
+      value: "true"
+    - name: SERVER_TOMCAT_INTERNALPROXIES
+      value: ".*"
+  hpa:
+    cpu: 80
+    enabled: false
+    maxReplicas: 3
+    memory: 512Mi
+    minReplicas: 1
+  image:
+    pullPolicy: Always
+    repository: activiti/activiti-cloud-query
+    tag: 8.7.0-alpha.97
+  ingress:
+    annotations:
+      kubernetes.io/ingress.class: nginx
+      nginx.ingress.kubernetes.io/cors-allow-headers: Authorization, Content-Type,
+        Accept
+      nginx.ingress.kubernetes.io/enable-cors: "true"
+      nginx.ingress.kubernetes.io/use-regex: "true"
+    enabled: true
+    path: /
+    pathType: ImplementationSpecific
+  javaOpts:
+    xms: 512m
+    xmx: 2048m
+  liquibase:
+    enabled: true
+  livenessProbe:
+    path: '{{ tpl .Values.ingress.path . | trimSuffix "/" }}/actuator/health/liveness'
+  messaging:
+    enabled: true
+    role: consumer
+  nameOverride: activiti-cloud-consumer
+  postgresql:
+    enabled: false
+  readinessProbe:
+    path: '{{ tpl .Values.ingress.path . | trimSuffix "/" }}/actuator/health/readiness'
+  replicaCount: 1
+  resources:
+    limits:
+      cpu: "1"
+      memory: 2048Mi
+    requests:
+      cpu: 200m
+      memory: 512Mi
+  service:
+    name: consumer
+activiti-cloud-identity:
+  affinity: |
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchLabels:
+              {{- include "keycloak.selectorLabels" . | nindent 10 }}
+            matchExpressions:
+              - key: app.kubernetes.io/component
+                operator: NotIn
+                values:
+                  - test
+          topologyKey: kubernetes.io/hostname
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            labelSelector:
+              matchLabels:
+                {{- include "keycloak.selectorLabels" . | nindent 12 }}
+              matchExpressions:
+                - key: app.kubernetes.io/component
+                  operator: NotIn
+                  values:
+                    - test
+            topologyKey: failure-domain.beta.kubernetes.io/zone
+  args: []
+  autoscaling:
+    behavior:
+      scaleDown:
+        policies:
+        - periodSeconds: 300
+          type: Pods
+          value: 1
+        stabilizationWindowSeconds: 300
+    enabled: false
+    labels: {}
+    maxReplicas: 10
+    metrics:
+    - resource:
+        name: cpu
+        target:
+          averageUtilization: 80
+          type: Utilization
+      type: Resource
+    minReplicas: 3
+  clusterDomain: cluster.local
+  command: []
+  enableServiceLinks: true
+  enabled: true
+  extraContainers: ""
+  extraEnv: |
+    - name: KEYCLOAK_USER
+      value: admin
+    - name: KEYCLOAK_PASSWORD
+      value: admin
+    - name: PROXY_ADDRESS_FORWARDING
+      value: "true"
+    - name: KEYCLOAK_IMPORT
+      value: /realm/realm.json
+    - name: DB_VENDOR
+      value: POSTGRES
+    - name: DB_ADDR
+      value: host.docker.internal
+    - name: DB_PORT
+      value: "5432"
+    - name: DB_DATABASE
+      value: activiti_identity_db
+    - name: DB_USER
+      value: admin
+    - name: DB_PASSWORD
+      value: admin
+  extraEnvFrom: ""
+  extraInitContainers: ""
+  extraPorts: []
+  extraServiceMonitor:
+    annotations: {}
+    enabled: false
+    interval: 10s
+    labels: {}
+    namespace: ""
+    namespaceSelector: {}
+    path: /auth/realms/master/metrics
+    port: http
+    scrapeTimeout: 10s
+  extraVolumeMounts: |
+    - name: realm-secret
+      mountPath: "/realm/"
+      readOnly: true
+  extraVolumes: |
+    - name: realm-secret
+      secret:
+        secretName: realm-secret
+  fullnameOverride: ""
+  global:
+    application:
+      name: '{{ .Release.Name }}'
+    extraEnv: |
+      - name: ACTIVITI_KEYCLOAK_CLIENT_ID
+        valueFrom:
+          secretKeyRef:
+            name: {{ tpl .Values.global.keycloak.clientSecretName $ }}
+            key: clientId
+      - name: ACTIVITI_KEYCLOAK_CLIENT_SECRET
+        valueFrom:
+          secretKeyRef:
+            name: {{ tpl .Values.global.keycloak.clientSecretName $ }}
+            key: clientSecret
+    gateway:
+      annotations: null
+      domain: DOMAIN
+      host: host.docker.internal
+      http: "true"
+      tlsacme: "false"
+    kafka:
+      brokers: host.docker.internal:19092
+      extraEnv: |
+        - name: ACT_AUDIT_PRODUCER_TRANSACTION_ID_PREFIX
+          value: ""
+    keycloak:
+      clientId: activiti-keycloak
+      clientSecret: secret
+      clientSecretName: activiti-keycloak-client
+      host: host.docker.internal
+      realm: activiti
+      resource: activiti
+      url: ""
+      useExistingClientSecret: false
+    messaging:
+      broker: kafka
+      partitionCount: 1
+      partitioned: true
+    rabbitmq:
+      extraEnv: ""
+      host: rabbitmq
+      password: admin
+      username: admin
+    registryPullSecrets: []
+  hostAliases: []
+  image:
+    pullPolicy: IfNotPresent
+    repository: alfresco/alfresco-identity-service
+    tag: 1.6.0
+  imagePullSecrets: []
+  ingress:
+    annotations:
+      kubernetes.io/ingress.class: nginx
+      nginx.ingress.kubernetes.io/affinity: cookie
+      nginx.ingress.kubernetes.io/enable-cors: "false"
+      nginx.ingress.kubernetes.io/proxy-buffer-size: 128k
+      nginx.ingress.kubernetes.io/session-cookie-hash: sha1
+      nginx.ingress.kubernetes.io/session-cookie-name: identity_affinity_route
+    console:
+      annotations: {}
+      enabled: false
+      rules:
+      - host: '{{ .Release.Name }}.keycloak.example.com'
+        paths:
+        - /auth/admin/
+    enabled: true
+    labels: {}
+    rules:
+    - host: '{{ include "common.keycloak-host" . }}'
+      paths:
+      - /auth
+    servicePort: http
+    tls: []
+  lifecycleHooks: ""
+  livenessProbe: |
+    httpGet:
+      path: /auth/
+      port: http
+    initialDelaySeconds: 0
+    timeoutSeconds: 5
+  nameOverride: keycloak
+  networkPolicy:
+    enabled: false
+    extraFrom: []
+    labels: {}
+  nodeSelector: {}
+  password: admin
+  persistence:
+    dbPassword: admin
+    dbVendor: postgres
+    deployPostgres: false
+  pgchecker:
+    image:
+      pullPolicy: IfNotPresent
+      repository: docker.io/busybox
+      tag: 1.32
+    resources:
+      limits:
+        cpu: 20m
+        memory: 32Mi
+      requests:
+        cpu: 20m
+        memory: 32Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      runAsGroup: 1000
+      runAsNonRoot: true
+      runAsUser: 1000
+  podAnnotations: {}
+  podDisruptionBudget: {}
+  podLabels: {}
+  podManagementPolicy: Parallel
+  podSecurityContext:
+    fsGroup: 1000
+  postgresql:
+    commonAnnotations:
+      application: keycloak
+    enabled: false
+    image:
+      repository: bitnamilegacy/postgresql
+      tag: 11.8.0
+    nameOverride: postgresql-id
+    networkPolicy:
+      enabled: false
+    persistence:
+      enabled: true
+    postgresqlDatabase: keycloak
+    postgresqlPassword: admin
+    postgresqlUsername: keycloak
+    resources:
+      limits:
+        cpu: "1"
+        memory: 500Mi
+      requests:
+        cpu: 300m
+        memory: 250Mi
+  priorityClassName: ""
+  prometheusRule:
+    annotations: {}
+    enabled: false
+    labels: {}
+    rules: []
+  rbac:
+    create: false
+    rules: []
+  readinessProbe: |
+    httpGet:
+      path: /auth/realms/master
+      port: http
+    initialDelaySeconds: 30
+    timeoutSeconds: 1
+  realm:
+    extraClientRoles: []
+    extraClients: []
+    extraGroups:
+    - name: hr
+      realmRoles:
+      - ACTIVITI_USER
+    - name: sales
+      realmRoles:
+      - ACTIVITI_USER
+    - name: testgroup
+    - name: processadmin
+      realmRoles:
+      - ACTIVITI_ADMIN
+    extraRealmRoles: []
+    extraUsers:
+    - clientRoles:
+        account:
+        - manage-account
+        - view-profile
+        broker:
+        - read-token
+        realm-management:
+        - manage-users
+        - manage-clients
+        - manage-authorization
+        - manage-events
+        - manage-realm
+        - create-client
+        - impersonation
+        - realm-admin
+      credentials:
+      - type: password
+        value: password
+      email: admin@example.com
+      enabled: true
+      firstName: admin
+      lastName: admin
+      realmRoles:
+      - offline_access
+      - uma_authorization
+      username: admin
+    - clientRoles:
+        account:
+        - manage-account
+        - view-profile
+        broker:
+        - read-token
+        realm-management:
+        - manage-users
+        - manage-clients
+        - manage-authorization
+        - manage-events
+        - manage-realm
+        - create-client
+        - impersonation
+        - realm-admin
+      credentials:
+      - type: password
+        value: password
+      email: superadminuser@example.com
+      enabled: true
+      firstName: Super Admin
+      lastName: User
+      realmRoles:
+      - ACTIVITI_USER
+      - ACTIVITI_ADMIN
+      - offline_access
+      - uma_authorization
+      username: superadminuser
+    - clientRoles:
+        account:
+        - manage-account
+        - view-profile
+      credentials:
+      - type: password
+        value: password
+      email: hruser@example.com
+      enabled: true
+      firstName: HR
+      groups:
+      - /hr
+      lastName: User
+      realmRoles:
+      - offline_access
+      - uma_authorization
+      - ACTIVITI_USER
+      username: hruser
+    - clientRoles:
+        account:
+        - manage-account
+        - view-profile
+      credentials:
+      - type: password
+        value: password
+      email: processadminuser@example.com
+      enabled: true
+      firstName: Process Admin
+      groups:
+      - /processadmin
+      lastName: User
+      realmRoles:
+      - offline_access
+      - uma_authorization
+      - ACTIVITI_ADMIN
+      username: processadminuser
+    - clientRoles:
+        account:
+        - manage-account
+        - view-profile
+      credentials:
+      - type: password
+        value: password
+      email: salesuser@example.com
+      enabled: true
+      firstName: Sales
+      groups:
+      - /sales
+      lastName: User
+      realmRoles:
+      - offline_access
+      - uma_authorization
+      - ACTIVITI_USER
+      username: salesuser
+    - clientRoles:
+        account:
+        - manage-account
+        - view-profile
+      credentials:
+      - type: password
+        value: password
+      email: testuser@example.com
+      enabled: true
+      firstName: Test
+      groups:
+      - /testgroup
+      lastName: User
+      realmRoles:
+      - offline_access
+      - uma_authorization
+      - ACTIVITI_USER
+      username: testuser
+    - clientRoles:
+        account:
+        - manage-account
+        - view-profile
+      credentials:
+      - type: password
+        value: password
+      email: hradmin@example.com
+      enabled: true
+      firstName: HR
+      groups:
+      - /hr
+      lastName: Admin
+      realmRoles:
+      - offline_access
+      - uma_authorization
+      - ACTIVITI_USER
+      - ACTIVITI_ADMIN
+      username: hradmin
+    - clientRoles:
+        account:
+        - manage-account
+        - view-profile
+      credentials:
+      - type: password
+        value: password
+      email: testadmin@example.com
+      enabled: true
+      firstName: Test
+      groups:
+      - /testgroup
+      lastName: Admin
+      realmRoles:
+      - offline_access
+      - uma_authorization
+      - ACTIVITI_USER
+      - ACTIVITI_ADMIN
+      username: testadmin
+  replicas: 1
+  resources:
+    limits:
+      memory: 1024Mi
+    requests:
+      memory: 750Mi
+  restartPolicy: Always
+  route:
+    annotations: {}
+    enabled: false
+    host: ""
+    labels: {}
+    path: /
+    tls:
+      enabled: true
+      insecureEdgeTerminationPolicy: Redirect
+      termination: edge
+  secrets: {}
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+  service:
+    annotations: {}
+    externalTrafficPolicy: Cluster
+    extraPorts: []
+    httpManagementPort: 9990
+    httpPort: 80
+    httpsPort: 8443
+    labels: {}
+    loadBalancerIP: ""
+    loadBalancerSourceRanges: []
+    sessionAffinity: ""
+    sessionAffinityConfig: {}
+    type: ClusterIP
+  serviceAccount:
+    annotations: {}
+    create: false
+    imagePullSecrets: []
+    labels: {}
+    name: ""
+  serviceMonitor:
+    annotations: {}
+    enabled: false
+    interval: 10s
+    labels: {}
+    namespace: ""
+    namespaceSelector: {}
+    path: /metrics
+    port: http-management
+    scrapeTimeout: 10s
+  startupProbe: |
+    httpGet:
+      path: /auth/
+      port: http
+    initialDelaySeconds: 30
+    timeoutSeconds: 1
+    failureThreshold: 60
+    periodSeconds: 5
+  startupScripts:
+    keycloak.cli: |
+      {{- .Files.Get "scripts/keycloak.cli" }}
+  statefulsetAnnotations: {}
+  statefulsetLabels: {}
+  terminationGracePeriodSeconds: 60
+  test:
+    enabled: false
+    image:
+      pullPolicy: IfNotPresent
+      repository: docker.io/unguiculus/docker-python3-phantomjs-selenium
+      tag: v1
+    podSecurityContext:
+      fsGroup: 1000
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+  tolerations: []
+  username: admin
+activiti-cloud-identity-adapter:
+  affinity: {}
+  config:
+    args: -c
+    command: sh
+    env:
+      APPLICATION_PROPERTIES: '{{ .Values.config.mountPath | trimSuffix "/" }}/application.properties'
+    image:
+      pullPolicy: IfNotPresent
+      repository: docker.io/busybox
+      tag: 1.32
+    mountPath: /opt/config/
+    resources:
+      limits:
+        cpu: 10m
+        memory: 16Mi
+      requests:
+        cpu: 10m
+        memory: 16Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      runAsGroup: 1000
+      runAsNonRoot: true
+      runAsUser: 1000
+    volumeName: config
+  db:
+    ddlAuto: validate
+    driver: org.postgresql.Driver
+    generateDdl: false
+    password: admin
+    platform: org.hibernate.dialect.PostgreSQLDialect
+    uri: jdbc:postgresql://host.docker.internal:5432/activiti_identity_adapter_db
+    username: admin
+  enabled: true
+  env: {}
+  extraEnv: |-
+    - name: SERVER_SERVLET_CONTEXTPATH
+      value: "{{ tpl .Values.ingress.path . }}"
+    - name: SERVER_USEFORWARDHEADERS
+      value: "true"
+    - name: SERVER_TOMCAT_INTERNALPROXIES
+      value: ".*"
+  extraInitContainers: ""
+  extraVolumeMounts: ""
+  extraVolumes: ""
+  global:
+    application:
+      name: '{{ .Release.Name }}'
+    extraEnv: |
+      - name: ACTIVITI_KEYCLOAK_CLIENT_ID
+        valueFrom:
+          secretKeyRef:
+            name: {{ tpl .Values.global.keycloak.clientSecretName $ }}
+            key: clientId
+      - name: ACTIVITI_KEYCLOAK_CLIENT_SECRET
+        valueFrom:
+          secretKeyRef:
+            name: {{ tpl .Values.global.keycloak.clientSecretName $ }}
+            key: clientSecret
+    gateway:
+      domain: DOMAIN
+      host: host.docker.internal
+      http: "true"
+      tlsacme: "false"
+    kafka:
+      brokers: host.docker.internal:19092
+      extraEnv: |
+        - name: ACT_AUDIT_PRODUCER_TRANSACTION_ID_PREFIX
+          value: ""
+      port: 9092
+    keycloak:
+      clientId: activiti-keycloak
+      clientSecret: secret
+      clientSecretName: activiti-keycloak-client
+      enabled: true
+      extraEnv: ""
+      host: host.docker.internal
+      path: /auth
+      realm: activiti
+      resource: activiti
+      url: ""
+      useExistingClientSecret: false
+    messaging:
+      broker: kafka
+      destinationIllegalCharsRegex: '[\t\s*#:]'
+      destinationIllegalCharsReplacement: '-'
+      destinationPrefix: ""
+      destinationSeparator: _
+      destinationTransformers: toLowerCase,escapeIllegalChars
+      destinationTransformersEnabled: false
+      destinations: {}
+      partitionCount: 1
+      partitioned: true
+    rabbitmq:
+      extraEnv: ""
+      host: rabbitmq
+      password: admin
+      username: admin
+    registryPullSecrets: []
+  hpa:
+    cpu: 80
+    enabled: false
+    maxReplicas: 3
+    memory: 512Mi
+    minReplicas: 1
+  image:
+    pullPolicy: Always
+    repository: activiti/activiti-cloud-identity-adapter
+    tag: 8.7.1
+  ingress:
+    annotations:
+      kubernetes.io/ingress.class: nginx
+      nginx.ingress.kubernetes.io/cors-allow-headers: Authorization, Content-Type,
+        Accept
+      nginx.ingress.kubernetes.io/enable-cors: "true"
+    className: ""
+    enabled: true
+    path: /identity-adapter-service
+    pathType: Prefix
+    subPaths: []
+  initContainers: []
+  javaOpts:
+    extra: ""
+    other: -XX:+UnlockExperimentalVMOptions -Dsun.zip.disableMemoryMapping=true -XX:+UseParallelGC
+      -XX:MinHeapFreeRatio=5 -XX:MaxHeapFreeRatio=10 -XX:GCTimeRatio=4 -XX:AdaptiveSizePolicyWeight=90
+    xms: 256m
+    xmx: 1024m
+  kafka:
+    brokers: '{{ tpl .Values.global.kafka.brokers $ }}'
+    extraEnv: '{{ tpl .Values.global.kafka.extraEnv $ }}'
+    port: '{{ .Values.global.kafka.port }}'
+  liquibase:
+    args:
+    - -jar
+    - liquibase.jar
+    enabled: false
+    env: {}
+    image:
+      pullPolicy: IfNotPresent
+  livenessProbe:
+    failureThreshold: 4
+    initialDelaySeconds: 60
+    path: '{{ tpl .Values.ingress.path . | trimSuffix "/" }}/actuator/health/liveness'
+    periodSeconds: 15
+    successThreshold: 1
+    timeoutSeconds: 4
+  messaging:
+    consumer:
+      config:
+        script: |
+          echo activiti.cloud.messaging.broker={{ .Values.global.messaging.broker }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partitioned={{ .Values.global.messaging.partitioned }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partition-count={{ .Values.global.messaging.partitionCount }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.instance-index=${HOSTNAME##*-} >> $APPLICATION_PROPERTIES
+    enabled: false
+    producer:
+      config:
+        script: |
+          echo activiti.cloud.messaging.broker={{ .Values.global.messaging.broker }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partitioned={{ .Values.global.messaging.partitioned }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partition-count={{ .Values.global.messaging.partitionCount }} >> $APPLICATION_PROPERTIES
+    role: ""
+  nameOverride: activiti-cloud-identity-adapter
+  nodeSelector: {}
+  pgchecker:
+    image:
+      pullPolicy: IfNotPresent
+      repository: docker.io/busybox
+      tag: 1.32
+    resources:
+      limits:
+        cpu: 10m
+        memory: 16Mi
+      requests:
+        cpu: 10m
+        memory: 16Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      runAsGroup: 1000
+      runAsNonRoot: true
+      runAsUser: 1000
+  podAnnotations: {}
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+  podLabels: {}
+  podSecurityContext: {}
+  postgresql:
+    enabled: false
+    name: postgresql
+    port: 5432
+  rabbitmq:
+    enabled: false
+    extraEnv: '{{ tpl .Values.global.rabbitmq.extraEnv $ }}'
+    host: '{{ tpl .Values.global.rabbitmq.host $ | default (include "common.rabbitmq.fullname"
+      $) }}'
+    password: '{{ .Values.global.rabbitmq.password }}'
+    username: '{{ .Values.global.rabbitmq.username }}'
+  readinessProbe:
+    failureThreshold: 4
+    initialDelaySeconds: 20
+    path: '{{ tpl .Values.ingress.path . | trimSuffix "/" }}/actuator/health/readiness'
+    periodSeconds: 15
+    successThreshold: 1
+    timeoutSeconds: 3
+  registryPullSecrets: []
+  replicaCount: 1
+  resources:
+    limits:
+      cpu: "1"
+      memory: 1024Mi
+    requests:
+      cpu: 400m
+      memory: 512Mi
+  securityContext: {}
+  service:
+    annotations: {}
+    envType: backend
+    externalPort: 80
+    internalPort: 8080
+    name: identity-adapter
+    portName: http
+    portProtocol: TCP
+    type: ClusterIP
+  serviceAccount:
+    annotations: {}
+    create: false
+    name: ""
+  sidecars: []
+  statefulset:
+    podManagementPolicy: Parallel
+    updateStrategyType: RollingUpdate
+  terminationGracePeriodSeconds: 20
+  tolerations: []
+  volumeMounts: []
+  volumes: []
+activiti-cloud-query:
+  affinity: {}
+  config:
+    args: -c
+    command: sh
+    env:
+      APPLICATION_PROPERTIES: '{{ .Values.config.mountPath | trimSuffix "/" }}/application.properties'
+    image:
+      pullPolicy: IfNotPresent
+      repository: docker.io/busybox
+      tag: 1.32
+    mountPath: /opt/config/
+    resources:
+      limits:
+        cpu: 10m
+        memory: 16Mi
+      requests:
+        cpu: 10m
+        memory: 16Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      runAsGroup: 1000
+      runAsNonRoot: true
+      runAsUser: 1000
+    volumeName: config
+  db:
+    ddlAuto: none
+    driver: org.postgresql.Driver
+    generateDdl: false
+    password: admin
+    platform: org.hibernate.dialect.PostgreSQLDialect
+    uri: jdbc:postgresql://host.docker.internal:5432/activiti_query_db
+    username: admin
+  enabled: true
+  env: {}
+  extraEnv: |-
+    - name: GRAPHIQL_GRAPHQL_WEB_PATH
+      value: '{{ tpl .Values.ingress.path . | trimSuffix "/" }}/notifications/graphql'
+    - name: GRAPHIQL_GRAPHQL_WS_PATH
+      value: '{{ tpl .Values.ingress.path . | trimSuffix "/" }}/notifications/ws/graphql'
+    - name: SERVER_SERVLET_CONTEXTPATH
+      value: "{{ tpl .Values.ingress.path . }}"
+    - name: SERVER_USEFORWARDHEADERS
+      value: "true"
+    - name: SERVER_TOMCAT_INTERNALPROXIES
+      value: ".*"
+    - name: ACTIVITI_CLOUD_SWAGGER_QUERYBASEPATH
+      value: "/query"
+    - name: ACTIVITI_CLOUD_SWAGGER_AUDITBASEPATH
+      value: "/audit"
+  extraInitContainers: ""
+  extraVolumeMounts: ""
+  extraVolumes: ""
+  global:
+    application:
+      name: '{{ .Release.Name }}'
+    extraEnv: |
+      - name: ACTIVITI_KEYCLOAK_CLIENT_ID
+        valueFrom:
+          secretKeyRef:
+            name: {{ tpl .Values.global.keycloak.clientSecretName $ }}
+            key: clientId
+      - name: ACTIVITI_KEYCLOAK_CLIENT_SECRET
+        valueFrom:
+          secretKeyRef:
+            name: {{ tpl .Values.global.keycloak.clientSecretName $ }}
+            key: clientSecret
+    gateway:
+      domain: DOMAIN
+      host: host.docker.internal
+      http: "true"
+      tlsacme: "false"
+    kafka:
+      brokers: host.docker.internal:19092
+      extraEnv: |
+        - name: ACT_AUDIT_PRODUCER_TRANSACTION_ID_PREFIX
+          value: ""
+      port: 9092
+    keycloak:
+      clientId: activiti-keycloak
+      clientSecret: secret
+      clientSecretName: activiti-keycloak-client
+      enabled: true
+      extraEnv: ""
+      host: host.docker.internal
+      path: /auth
+      realm: activiti
+      resource: activiti
+      url: ""
+      useExistingClientSecret: false
+    messaging:
+      broker: kafka
+      destinationIllegalCharsRegex: '[\t\s*#:]'
+      destinationIllegalCharsReplacement: '-'
+      destinationPrefix: ""
+      destinationSeparator: _
+      destinationTransformers: toLowerCase,escapeIllegalChars
+      destinationTransformersEnabled: false
+      destinations: {}
+      partitionCount: 1
+      partitioned: true
+    rabbitmq:
+      extraEnv: ""
+      host: rabbitmq
+      password: admin
+      username: admin
+    registryPullSecrets: []
+  hpa:
+    cpu: 80
+    enabled: false
+    maxReplicas: 3
+    memory: 512Mi
+    minReplicas: 1
+  image:
+    pullPolicy: Always
+    repository: activiti/activiti-cloud-query
+    tag: 8.7.1
+  ingress:
+    annotations:
+      kubernetes.io/ingress.class: nginx
+      nginx.ingress.kubernetes.io/affinity: cookie
+      nginx.ingress.kubernetes.io/cors-allow-headers: Authorization, Content-Type,
+        Accept
+      nginx.ingress.kubernetes.io/enable-cors: "true"
+      nginx.ingress.kubernetes.io/rewrite-target: /$1
+      nginx.ingress.kubernetes.io/session-cookie-change-on-failure: "true"
+      nginx.ingress.kubernetes.io/session-cookie-name: activiti-cloud-query-session
+      nginx.ingress.kubernetes.io/use-regex: "true"
+    className: ""
+    enabled: true
+    path: /
+    pathType: ImplementationSpecific
+    subPaths:
+    - /query/?(.*)
+    - /audit/?(.*)
+    - /notifications/?(.*)
+  initContainers: []
+  javaOpts:
+    extra: ""
+    other: -XX:+UnlockExperimentalVMOptions -Dsun.zip.disableMemoryMapping=true -XX:+UseParallelGC
+      -XX:MinHeapFreeRatio=5 -XX:MaxHeapFreeRatio=10 -XX:GCTimeRatio=4 -XX:AdaptiveSizePolicyWeight=90
+    xms: 512m
+    xmx: 2048m
+  kafka:
+    brokers: '{{ tpl .Values.global.kafka.brokers $ }}'
+    extraEnv: '{{ tpl .Values.global.kafka.extraEnv $ }}'
+    port: '{{ .Values.global.kafka.port }}'
+  liquibase:
+    args:
+    - -jar
+    - liquibase.jar
+    enabled: true
+    env: {}
+    image:
+      pullPolicy: IfNotPresent
+  livenessProbe:
+    failureThreshold: 4
+    initialDelaySeconds: 60
+    path: '{{ tpl .Values.ingress.path . | trimSuffix "/" }}/actuator/health/liveness'
+    periodSeconds: 15
+    successThreshold: 1
+    timeoutSeconds: 4
+  messaging:
+    consumer:
+      config:
+        script: |
+          echo activiti.cloud.messaging.broker={{ .Values.global.messaging.broker }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partitioned={{ .Values.global.messaging.partitioned }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partition-count={{ .Values.global.messaging.partitionCount }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.instance-index=${HOSTNAME##*-} >> $APPLICATION_PROPERTIES
+    enabled: true
+    producer:
+      config:
+        script: |
+          echo activiti.cloud.messaging.broker={{ .Values.global.messaging.broker }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partitioned={{ .Values.global.messaging.partitioned }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partition-count={{ .Values.global.messaging.partitionCount }} >> $APPLICATION_PROPERTIES
+    role: consumer
+  nameOverride: activiti-cloud-query
+  nodeSelector: {}
+  pgchecker:
+    image:
+      pullPolicy: IfNotPresent
+      repository: docker.io/busybox
+      tag: 1.32
+    resources:
+      limits:
+        cpu: 10m
+        memory: 16Mi
+      requests:
+        cpu: 10m
+        memory: 16Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      runAsGroup: 1000
+      runAsNonRoot: true
+      runAsUser: 1000
+  podAnnotations: {}
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+  podLabels: {}
+  podSecurityContext: {}
+  postgresql:
+    enabled: false
+    name: postgresql
+    port: 5432
+  rabbitmq:
+    enabled: false
+    extraEnv: '{{ tpl .Values.global.rabbitmq.extraEnv $ }}'
+    host: '{{ tpl .Values.global.rabbitmq.host $ | default (include "common.rabbitmq.fullname"
+      $) }}'
+    password: '{{ .Values.global.rabbitmq.password }}'
+    username: '{{ .Values.global.rabbitmq.username }}'
+  readinessProbe:
+    failureThreshold: 4
+    initialDelaySeconds: 20
+    path: '{{ tpl .Values.ingress.path . | trimSuffix "/" }}/actuator/health/readiness'
+    periodSeconds: 15
+    successThreshold: 1
+    timeoutSeconds: 3
+  registryPullSecrets: []
+  replicaCount: 1
+  resources:
+    limits:
+      cpu: "1.5"
+      memory: 2048Mi
+    requests:
+      cpu: 200m
+      memory: 512Mi
+  securityContext: {}
+  service:
+    annotations: {}
+    envType: backend
+    externalPort: 80
+    internalPort: 8080
+    name: query
+    portName: http
+    portProtocol: TCP
+    type: ClusterIP
+  serviceAccount:
+    annotations: {}
+    create: false
+    name: ""
+  sidecars: []
+  statefulset:
+    podManagementPolicy: Parallel
+    updateStrategyType: RollingUpdate
+  terminationGracePeriodSeconds: 20
+  tolerations: []
+  volumeMounts: []
+  volumes: []
+approval-workflow-runtime-bundle:
+  affinity: {}
+  config:
+    args: -c
+    command: sh
+    env:
+      APPLICATION_PROPERTIES: '{{ .Values.config.mountPath | trimSuffix "/" }}/application.properties'
+    image:
+      pullPolicy: IfNotPresent
+      repository: docker.io/busybox
+      tag: 1.32
+    mountPath: /opt/config/
+    resources:
+      limits:
+        cpu: 10m
+        memory: 16Mi
+      requests:
+        cpu: 10m
+        memory: 16Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      runAsGroup: 1000
+      runAsNonRoot: true
+      runAsUser: 1000
+    volumeName: config
+  db:
+    ddlAuto: validate
+    driver: org.postgresql.Driver
+    generateDdl: false
+    password: admin
+    platform: org.hibernate.dialect.PostgreSQLDialect
+    uri: jdbc:postgresql://host.docker.internal:5432/activiti_approval_workflow_db
+    username: admin
+  enabled: true
+  env: {}
+  extraEnv: |-
+    - name: SERVER_SERVLET_CONTEXTPATH
+      value: "{{ tpl .Values.ingress.path . }}"
+    - name: SERVER_USEFORWARDHEADERS
+      value: "true"
+    - name: SERVER_TOMCAT_INTERNALPROXIES
+      value: ".*"
+  extraInitContainers: ""
+  extraVolumeMounts: ""
+  extraVolumes: ""
+  fullnameOverride: approval-workflow-runtime-bundle
+  global:
+    application:
+      name: '{{ .Release.Name }}'
+    extraEnv: |
+      - name: ACTIVITI_KEYCLOAK_CLIENT_ID
+        valueFrom:
+          secretKeyRef:
+            name: {{ tpl .Values.global.keycloak.clientSecretName $ }}
+            key: clientId
+      - name: ACTIVITI_KEYCLOAK_CLIENT_SECRET
+        valueFrom:
+          secretKeyRef:
+            name: {{ tpl .Values.global.keycloak.clientSecretName $ }}
+            key: clientSecret
+    gateway:
+      domain: DOMAIN
+      host: host.docker.internal
+      http: "true"
+      tlsacme: "false"
+    kafka:
+      brokers: host.docker.internal:19092
+      extraEnv: |
+        - name: ACT_AUDIT_PRODUCER_TRANSACTION_ID_PREFIX
+          value: ""
+      port: 9092
+    keycloak:
+      clientId: activiti-keycloak
+      clientSecret: secret
+      clientSecretName: activiti-keycloak-client
+      enabled: true
+      extraEnv: ""
+      host: host.docker.internal
+      path: /auth
+      realm: activiti
+      resource: activiti
+      url: ""
+      useExistingClientSecret: false
+    messaging:
+      broker: kafka
+      destinationIllegalCharsRegex: '[\t\s*#:]'
+      destinationIllegalCharsReplacement: '-'
+      destinationPrefix: ""
+      destinationSeparator: _
+      destinationTransformers: toLowerCase,escapeIllegalChars
+      destinationTransformersEnabled: false
+      destinations: {}
+      partitionCount: 1
+      partitioned: true
+    rabbitmq:
+      extraEnv: ""
+      host: rabbitmq
+      password: admin
+      username: admin
+    registryPullSecrets: []
+  hpa:
+    cpu: 80
+    enabled: false
+    maxReplicas: 3
+    memory: 512Mi
+    minReplicas: 1
+  image:
+    pullPolicy: Never
+    repository: approval-workflow-runtime-bundle
+    tag: latest
+  ingress:
+    annotations:
+      kubernetes.io/ingress.class: nginx
+      nginx.ingress.kubernetes.io/cors-allow-headers: Authorization, Content-Type,
+        Accept
+      nginx.ingress.kubernetes.io/enable-cors: "true"
+    className: ""
+    enabled: true
+    path: /rb-approval-workflow
+    pathType: Prefix
+    subPaths: []
+  initContainers: []
+  javaOpts:
+    extra: ""
+    other: -XX:+UnlockExperimentalVMOptions -Dsun.zip.disableMemoryMapping=true -XX:+UseParallelGC
+      -XX:MinHeapFreeRatio=5 -XX:MaxHeapFreeRatio=10 -XX:GCTimeRatio=4 -XX:AdaptiveSizePolicyWeight=90
+    xms: 512m
+    xmx: 2048m
+  kafka:
+    brokers: '{{ tpl .Values.global.kafka.brokers $ }}'
+    extraEnv: '{{ tpl .Values.global.kafka.extraEnv $ }}'
+    port: '{{ .Values.global.kafka.port }}'
+  liquibase:
+    args:
+    - -jar
+    - liquibase.jar
+    enabled: false
+    env: {}
+    image:
+      pullPolicy: IfNotPresent
+  livenessProbe:
+    failureThreshold: 4
+    initialDelaySeconds: 60
+    path: '{{ tpl .Values.ingress.path . | trimSuffix "/" }}/actuator/health/liveness'
+    periodSeconds: 15
+    successThreshold: 1
+    timeoutSeconds: 4
+  messaging:
+    consumer:
+      config:
+        script: |
+          echo activiti.cloud.messaging.broker={{ .Values.global.messaging.broker }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partitioned={{ .Values.global.messaging.partitioned }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partition-count={{ .Values.global.messaging.partitionCount }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.instance-index=${HOSTNAME##*-} >> $APPLICATION_PROPERTIES
+    enabled: true
+    producer:
+      config:
+        script: |
+          echo activiti.cloud.messaging.broker={{ .Values.global.messaging.broker }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partitioned={{ .Values.global.messaging.partitioned }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partition-count={{ .Values.global.messaging.partitionCount }} >> $APPLICATION_PROPERTIES
+    role: producer
+  nameOverride: approval-workflow-runtime-bundle
+  nodeSelector: {}
+  pgchecker:
+    image:
+      pullPolicy: IfNotPresent
+      repository: docker.io/busybox
+      tag: 1.32
+    resources:
+      limits:
+        cpu: 10m
+        memory: 16Mi
+      requests:
+        cpu: 10m
+        memory: 16Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      runAsGroup: 1000
+      runAsNonRoot: true
+      runAsUser: 1000
+  podAnnotations: {}
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+  podLabels: {}
+  podSecurityContext: {}
+  postgresql:
+    enabled: false
+    name: postgresql
+    port: 5432
+  rabbitmq:
+    enabled: false
+    extraEnv: '{{ tpl .Values.global.rabbitmq.extraEnv $ }}'
+    host: '{{ tpl .Values.global.rabbitmq.host $ | default (include "common.rabbitmq.fullname"
+      $) }}'
+    password: '{{ .Values.global.rabbitmq.password }}'
+    username: '{{ .Values.global.rabbitmq.username }}'
+  readinessProbe:
+    failureThreshold: 4
+    initialDelaySeconds: 20
+    path: '{{ tpl .Values.ingress.path . | trimSuffix "/" }}/actuator/health/readiness'
+    periodSeconds: 15
+    successThreshold: 1
+    timeoutSeconds: 3
+  registryPullSecrets: []
+  replicaCount: 1
+  resources:
+    limits:
+      cpu: "2"
+      memory: 2048Mi
+    requests:
+      cpu: 200m
+      memory: 512Mi
+  securityContext: {}
+  service:
+    annotations: {}
+    envType: backend
+    externalPort: 80
+    internalPort: 8080
+    name: rb-approval-workflow
+    portName: http
+    portProtocol: TCP
+    type: ClusterIP
+  serviceAccount:
+    annotations: {}
+    create: false
+    name: ""
+  sidecars: []
+  statefulset:
+    podManagementPolicy: Parallel
+    updateStrategyType: RollingUpdate
+  terminationGracePeriodSeconds: 20
+  tolerations: []
+  volumeMounts: []
+  volumes: []
+diagnostic-runtime-bundle:
+  affinity: {}
+  config:
+    args: -c
+    command: sh
+    env:
+      APPLICATION_PROPERTIES: '{{ .Values.config.mountPath | trimSuffix "/" }}/application.properties'
+    image:
+      pullPolicy: IfNotPresent
+      repository: docker.io/busybox
+      tag: 1.32
+    mountPath: /opt/config/
+    resources:
+      limits:
+        cpu: 10m
+        memory: 16Mi
+      requests:
+        cpu: 10m
+        memory: 16Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      runAsGroup: 1000
+      runAsNonRoot: true
+      runAsUser: 1000
+    volumeName: config
+  db:
+    ddlAuto: validate
+    driver: org.postgresql.Driver
+    generateDdl: false
+    password: admin
+    platform: org.hibernate.dialect.PostgreSQLDialect
+    uri: jdbc:postgresql://host.docker.internal:5432/activiti_diagnostic_db
+    username: admin
+  enabled: true
+  env: {}
+  extraEnv: |-
+    - name: SERVER_SERVLET_CONTEXTPATH
+      value: "{{ tpl .Values.ingress.path . }}"
+    - name: SERVER_USEFORWARDHEADERS
+      value: "true"
+    - name: SERVER_TOMCAT_INTERNALPROXIES
+      value: ".*"
+  extraInitContainers: ""
+  extraVolumeMounts: ""
+  extraVolumes: ""
+  fullnameOverride: diagnostic-runtime-bundle
+  global:
+    application:
+      name: '{{ .Release.Name }}'
+    extraEnv: |
+      - name: ACTIVITI_KEYCLOAK_CLIENT_ID
+        valueFrom:
+          secretKeyRef:
+            name: {{ tpl .Values.global.keycloak.clientSecretName $ }}
+            key: clientId
+      - name: ACTIVITI_KEYCLOAK_CLIENT_SECRET
+        valueFrom:
+          secretKeyRef:
+            name: {{ tpl .Values.global.keycloak.clientSecretName $ }}
+            key: clientSecret
+    gateway:
+      domain: DOMAIN
+      host: host.docker.internal
+      http: "true"
+      tlsacme: "false"
+    kafka:
+      brokers: host.docker.internal:19092
+      extraEnv: |
+        - name: ACT_AUDIT_PRODUCER_TRANSACTION_ID_PREFIX
+          value: ""
+      port: 9092
+    keycloak:
+      clientId: activiti-keycloak
+      clientSecret: secret
+      clientSecretName: activiti-keycloak-client
+      enabled: true
+      extraEnv: ""
+      host: host.docker.internal
+      path: /auth
+      realm: activiti
+      resource: activiti
+      url: ""
+      useExistingClientSecret: false
+    messaging:
+      broker: kafka
+      destinationIllegalCharsRegex: '[\t\s*#:]'
+      destinationIllegalCharsReplacement: '-'
+      destinationPrefix: ""
+      destinationSeparator: _
+      destinationTransformers: toLowerCase,escapeIllegalChars
+      destinationTransformersEnabled: false
+      destinations: {}
+      partitionCount: 1
+      partitioned: true
+    rabbitmq:
+      extraEnv: ""
+      host: rabbitmq
+      password: admin
+      username: admin
+    registryPullSecrets: []
+  hpa:
+    cpu: 80
+    enabled: false
+    maxReplicas: 3
+    memory: 512Mi
+    minReplicas: 1
+  image:
+    pullPolicy: Never
+    repository: diagnostic-runtime-bundle
+    tag: latest
+  ingress:
+    annotations:
+      kubernetes.io/ingress.class: nginx
+      nginx.ingress.kubernetes.io/cors-allow-headers: Authorization, Content-Type,
+        Accept
+      nginx.ingress.kubernetes.io/enable-cors: "true"
+    className: ""
+    enabled: true
+    path: /rb-diagnostic
+    pathType: Prefix
+    subPaths: []
+  initContainers: []
+  javaOpts:
+    extra: ""
+    other: -XX:+UnlockExperimentalVMOptions -Dsun.zip.disableMemoryMapping=true -XX:+UseParallelGC
+      -XX:MinHeapFreeRatio=5 -XX:MaxHeapFreeRatio=10 -XX:GCTimeRatio=4 -XX:AdaptiveSizePolicyWeight=90
+    xms: 512m
+    xmx: 2048m
+  kafka:
+    brokers: '{{ tpl .Values.global.kafka.brokers $ }}'
+    extraEnv: '{{ tpl .Values.global.kafka.extraEnv $ }}'
+    port: '{{ .Values.global.kafka.port }}'
+  liquibase:
+    args:
+    - -jar
+    - liquibase.jar
+    enabled: false
+    env: {}
+    image:
+      pullPolicy: IfNotPresent
+  livenessProbe:
+    failureThreshold: 4
+    initialDelaySeconds: 60
+    path: '{{ tpl .Values.ingress.path . | trimSuffix "/" }}/actuator/health/liveness'
+    periodSeconds: 15
+    successThreshold: 1
+    timeoutSeconds: 4
+  messaging:
+    consumer:
+      config:
+        script: |
+          echo activiti.cloud.messaging.broker={{ .Values.global.messaging.broker }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partitioned={{ .Values.global.messaging.partitioned }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partition-count={{ .Values.global.messaging.partitionCount }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.instance-index=${HOSTNAME##*-} >> $APPLICATION_PROPERTIES
+    enabled: true
+    producer:
+      config:
+        script: |
+          echo activiti.cloud.messaging.broker={{ .Values.global.messaging.broker }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partitioned={{ .Values.global.messaging.partitioned }} >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partition-count={{ .Values.global.messaging.partitionCount }} >> $APPLICATION_PROPERTIES
+    role: producer
+  nameOverride: diagnostic-runtime-bundle
+  nodeSelector: {}
+  pgchecker:
+    image:
+      pullPolicy: IfNotPresent
+      repository: docker.io/busybox
+      tag: 1.32
+    resources:
+      limits:
+        cpu: 10m
+        memory: 16Mi
+      requests:
+        cpu: 10m
+        memory: 16Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      runAsGroup: 1000
+      runAsNonRoot: true
+      runAsUser: 1000
+  podAnnotations: {}
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+  podLabels: {}
+  podSecurityContext: {}
+  postgresql:
+    enabled: false
+    name: postgresql
+    port: 5432
+  rabbitmq:
+    enabled: false
+    extraEnv: '{{ tpl .Values.global.rabbitmq.extraEnv $ }}'
+    host: '{{ tpl .Values.global.rabbitmq.host $ | default (include "common.rabbitmq.fullname"
+      $) }}'
+    password: '{{ .Values.global.rabbitmq.password }}'
+    username: '{{ .Values.global.rabbitmq.username }}'
+  readinessProbe:
+    failureThreshold: 4
+    initialDelaySeconds: 20
+    path: '{{ tpl .Values.ingress.path . | trimSuffix "/" }}/actuator/health/readiness'
+    periodSeconds: 15
+    successThreshold: 1
+    timeoutSeconds: 3
+  registryPullSecrets: []
+  replicaCount: 1
+  resources:
+    limits:
+      cpu: "2"
+      memory: 2048Mi
+    requests:
+      cpu: 200m
+      memory: 512Mi
+  securityContext: {}
+  service:
+    annotations: {}
+    envType: backend
+    externalPort: 80
+    internalPort: 8080
+    name: rb-diagnostic
+    portName: http
+    portProtocol: TCP
+    type: ClusterIP
+  serviceAccount:
+    annotations: {}
+    create: false
+    name: ""
+  sidecars: []
+  statefulset:
+    podManagementPolicy: Parallel
+    updateStrategyType: RollingUpdate
+  terminationGracePeriodSeconds: 20
+  tolerations: []
+  volumeMounts: []
+  volumes: []
+global:
+  application:
+    name: '{{ .Release.Name }}'
+  extraEnv: |
+    - name: ACTIVITI_KEYCLOAK_CLIENT_ID
+      valueFrom:
+        secretKeyRef:
+          name: {{ tpl .Values.global.keycloak.clientSecretName $ }}
+          key: clientId
+    - name: ACTIVITI_KEYCLOAK_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: {{ tpl .Values.global.keycloak.clientSecretName $ }}
+          key: clientSecret
+  gateway:
+    annotations: null
+    domain: DOMAIN
+    host: host.docker.internal
+    http: "true"
+    tlsacme: "false"
+  kafka:
+    brokers: host.docker.internal:19092
+    extraEnv: |
+      - name: ACT_AUDIT_PRODUCER_TRANSACTION_ID_PREFIX
+        value: ""
+  keycloak:
+    clientId: activiti-keycloak
+    clientSecret: secret
+    clientSecretName: activiti-keycloak-client
+    host: host.docker.internal
+    realm: activiti
+    resource: activiti
+    url: ""
+    useExistingClientSecret: false
+  messaging:
+    broker: kafka
+    partitionCount: 1
+    partitioned: true
+  rabbitmq:
+    extraEnv: ""
+    host: rabbitmq
+    password: admin
+    username: admin
+  registryPullSecrets: []
+kafka:
+  autoCreateTopicsEnable: true
+  enabled: false
+  externalAccess:
+    autoDiscovery:
+      enabled: true
+      image:
+        repository: bitnamilegacy/kubectl
+        tag: 1.25.9-debian-11-r2
+      serviceType: LoadBalancer
+    enabled: true
+    service:
+      ports:
+        external: 19092
+      type: LoadBalancer
+  fullnameOverride: kafka
+  image:
+    repository: bitnamilegacy/kafka
+    tag: 2.8.0
+  livenessProbe:
+    enabled: true
+    initialDelaySeconds: 60
+    timeoutSeconds: 5
+  offsetsTopicReplicationFactor: 1
+  rbac:
+    create: true
+  readinessProbe:
+    enabled: true
+    failureThreshold: 6
+    initialDelaySeconds: 60
+    timeoutSeconds: 5
+  replicaCount: 1
+  zookeeper:
+    fullnameOverride: zookeeper
+    image:
+      repository: bitnamilegacy/zookeeper
+      tag: 3.7.0
+    replicaCount: 1
+postgresql:
+  commonAnnotations:
+    application: activiti
+  enabled: false
+  image:
+    repository: bitnamilegacy/postgresql
+    tag: 11.8.0
+  postgresqlPassword: admin
+  resources:
+    requests:
+      cpu: 350m
+      memory: 512Mi
+rabbitmq:
+  auth:
+    erlangCookie: ylY79lOdNUWsJEwAGdVQnhjSazV4QZKO=
+    password: admin
+    username: admin
+  enabled: false
+  extraPlugins: ""
+  fullnameOverride: rabbitmq
+  livenessProbe:
+    timeoutSeconds: 90
+  readinessProbe:
+    timeoutSeconds: 90
+  resources:
+    limits:
+      memory: 1500Mi
+    requests:
+      memory: 1500Mi
+
+HOOKS:
+MANIFEST:
+---
+# Source: activiti-cloud-full-example/templates/client-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: activiti-keycloak-client
+  labels:
+    helm.sh/chart: activiti-cloud-full-example-8.7.1
+    app.kubernetes.io/name: activiti-cloud-full-example
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    application: activiti-871-debug
+type: Opaque
+data:
+  clientId: YWN0aXZpdGkta2V5Y2xvYWs=
+  clientSecret: c2VjcmV0
+---
+# Source: activiti-cloud-full-example/templates/realm-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: realm-secret
+  labels:
+    helm.sh/chart: activiti-cloud-full-example-8.7.1
+    app.kubernetes.io/name: activiti-cloud-full-example
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    application: activiti
+type: Opaque
+data:
+  realm.json: ewogICJjbGllbnRzIjogWwogICAgewogICAgICAiY2xpZW50SWQiOiAiYWN0aXZpdGkiLAogICAgICAiZGlyZWN0QWNjZXNzR3JhbnRzRW5hYmxlZCI6IHRydWUsCiAgICAgICJlbmFibGVkIjogdHJ1ZSwKICAgICAgImltcGxpY2l0Rmxvd0VuYWJsZWQiOiB0cnVlLAogICAgICAicHJvdG9jb2xNYXBwZXJzIjogWwogICAgICAgIHsKICAgICAgICAgICJjb25maWciOiB7CiAgICAgICAgICAgICJhY2Nlc3MudG9rZW4uY2xhaW0iOiB0cnVlLAogICAgICAgICAgICAiY2xhaW0ubmFtZSI6ICJncm91cHMiLAogICAgICAgICAgICAiZnVsbC5wYXRoIjogZmFsc2UsCiAgICAgICAgICAgICJpZC50b2tlbi5jbGFpbSI6IHRydWUsCiAgICAgICAgICAgICJ1c2VyaW5mby50b2tlbi5jbGFpbSI6IHRydWUKICAgICAgICAgIH0sCiAgICAgICAgICAiY29uc2VudFJlcXVpcmVkIjogZmFsc2UsCiAgICAgICAgICAibmFtZSI6ICJncm91cCBsaXN0IiwKICAgICAgICAgICJwcm90b2NvbCI6ICJvcGVuaWQtY29ubmVjdCIsCiAgICAgICAgICAicHJvdG9jb2xNYXBwZXIiOiAib2lkYy1ncm91cC1tZW1iZXJzaGlwLW1hcHBlciIKICAgICAgICB9CiAgICAgIF0sCiAgICAgICJwdWJsaWNDbGllbnQiOiB0cnVlLAogICAgICAicmVkaXJlY3RVcmlzIjogWwogICAgICAgICIqIgogICAgICBdLAogICAgICAid2ViT3JpZ2lucyI6IFsKICAgICAgICAiKiIKICAgICAgXQogICAgfSwKICAgIHsKICAgICAgImJlYXJlck9ubHkiOiBmYWxzZSwKICAgICAgImNsaWVudEF1dGhlbnRpY2F0b3JUeXBlIjogImNsaWVudC1zZWNyZXQiLAogICAgICAiY2xpZW50SWQiOiAiYWN0aXZpdGkta2V5Y2xvYWsiLAogICAgICAiZGlyZWN0QWNjZXNzR3JhbnRzRW5hYmxlZCI6IHRydWUsCiAgICAgICJlbmFibGVkIjogdHJ1ZSwKICAgICAgImZ1bGxTY29wZUFsbG93ZWQiOiB0cnVlLAogICAgICAiaW1wbGljaXRGbG93RW5hYmxlZCI6IGZhbHNlLAogICAgICAicHJvdG9jb2wiOiAib3BlbmlkLWNvbm5lY3QiLAogICAgICAicHVibGljQ2xpZW50IjogZmFsc2UsCiAgICAgICJyZWRpcmVjdFVyaXMiOiBbXSwKICAgICAgInNlY3JldCI6ICJzZWNyZXQiLAogICAgICAic2VydmljZUFjY291bnRzRW5hYmxlZCI6IHRydWUsCiAgICAgICJzdGFuZGFyZEZsb3dFbmFibGVkIjogZmFsc2UsCiAgICAgICJ3ZWJPcmlnaW5zIjogW10KICAgIH0KICBdLAogICJkZWZhdWx0TG9jYWxlIjogImVuIiwKICAiZW5hYmxlZCI6IHRydWUsCiAgImdyb3VwcyI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAiaHIiLAogICAgICAicmVhbG1Sb2xlcyI6IFsKICAgICAgICAiQUNUSVZJVElfVVNFUiIKICAgICAgXQogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAic2FsZXMiLAogICAgICAicmVhbG1Sb2xlcyI6IFsKICAgICAgICAiQUNUSVZJVElfVVNFUiIKICAgICAgXQogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAidGVzdGdyb3VwIgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAicHJvY2Vzc2FkbWluIiwKICAgICAgInJlYWxtUm9sZXMiOiBbCiAgICAgICAgIkFDVElWSVRJX0FETUlOIgogICAgICBdCiAgICB9CiAgXSwKICAiaW50ZXJuYXRpb25hbGl6YXRpb25FbmFibGVkIjogdHJ1ZSwKICAibG9naW5UaGVtZSI6ICJhbGZyZXNjbyIsCiAgInJlYWxtIjogImFjdGl2aXRpIiwKICAicm9sZXMiOiB7CiAgICAiY2xpZW50Ijoge30sCiAgICAicmVhbG0iOiBbCiAgICAgIHsKICAgICAgICAiY29tcG9zaXRlcyI6IHsKICAgICAgICAgICJjbGllbnQiOiB7CiAgICAgICAgICAgICJyZWFsbS1tYW5hZ2VtZW50IjogWwogICAgICAgICAgICAgICJ2aWV3LXVzZXJzIiwKICAgICAgICAgICAgICAidmlldy1jbGllbnRzIgogICAgICAgICAgICBdCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICAibmFtZSI6ICJBQ1RJVklUSV9BRE1JTiIKICAgICAgfSwKICAgICAgewogICAgICAgICJjb21wb3NpdGVzIjogewogICAgICAgICAgImNsaWVudCI6IHsKICAgICAgICAgICAgInJlYWxtLW1hbmFnZW1lbnQiOiBbCiAgICAgICAgICAgICAgInZpZXctdXNlcnMiLAogICAgICAgICAgICAgICJ2aWV3LWNsaWVudHMiCiAgICAgICAgICAgIF0KICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgICJuYW1lIjogIkFDVElWSVRJX1VTRVIiCiAgICAgIH0KICAgIF0KICB9LAogICJzc2xSZXF1aXJlZCI6ICJub25lIiwKICAic3VwcG9ydGVkTG9jYWxlcyI6IFsKICAgICJkZSIsCiAgICAibm8iLAogICAgInJ1IiwKICAgICJzdiIsCiAgICAicHQtQlIiLAogICAgImx0IiwKICAgICJlbiIsCiAgICAiaXQiLAogICAgImZyIiwKICAgICJ6aC1DTiIsCiAgICAiZXMiLAogICAgImphIiwKICAgICJjYSIsCiAgICAibmwiCiAgXSwKICAidXNlcnMiOiBbCiAgICB7CiAgICAgICJjbGllbnRSb2xlcyI6IHsKICAgICAgICAicmVhbG0tbWFuYWdlbWVudCI6IFsKICAgICAgICAgICJxdWVyeS1yZWFsbXMiLAogICAgICAgICAgInZpZXctdXNlcnMiCiAgICAgICAgXQogICAgICB9LAogICAgICAiZW5hYmxlZCI6IHRydWUsCiAgICAgICJzZXJ2aWNlQWNjb3VudENsaWVudElkIjogImFjdGl2aXRpLWtleWNsb2FrIiwKICAgICAgInVzZXJuYW1lIjogInNlcnZpY2UtYWNjb3VudC1hY3Rpdml0aS1rZXljbG9hayIKICAgIH0sCiAgICB7CiAgICAgICJjbGllbnRSb2xlcyI6IHsKICAgICAgICAiYWNjb3VudCI6IFsKICAgICAgICAgICJtYW5hZ2UtYWNjb3VudCIsCiAgICAgICAgICAidmlldy1wcm9maWxlIgogICAgICAgIF0sCiAgICAgICAgImJyb2tlciI6IFsKICAgICAgICAgICJyZWFkLXRva2VuIgogICAgICAgIF0sCiAgICAgICAgInJlYWxtLW1hbmFnZW1lbnQiOiBbCiAgICAgICAgICAibWFuYWdlLXVzZXJzIiwKICAgICAgICAgICJtYW5hZ2UtY2xpZW50cyIsCiAgICAgICAgICAibWFuYWdlLWF1dGhvcml6YXRpb24iLAogICAgICAgICAgIm1hbmFnZS1ldmVudHMiLAogICAgICAgICAgIm1hbmFnZS1yZWFsbSIsCiAgICAgICAgICAiY3JlYXRlLWNsaWVudCIsCiAgICAgICAgICAiaW1wZXJzb25hdGlvbiIsCiAgICAgICAgICAicmVhbG0tYWRtaW4iCiAgICAgICAgXQogICAgICB9LAogICAgICAiY3JlZGVudGlhbHMiOiBbCiAgICAgICAgewogICAgICAgICAgInR5cGUiOiAicGFzc3dvcmQiLAogICAgICAgICAgInZhbHVlIjogInBhc3N3b3JkIgogICAgICAgIH0KICAgICAgXSwKICAgICAgImVtYWlsIjogImFkbWluQGV4YW1wbGUuY29tIiwKICAgICAgImVuYWJsZWQiOiB0cnVlLAogICAgICAiZmlyc3ROYW1lIjogImFkbWluIiwKICAgICAgImxhc3ROYW1lIjogImFkbWluIiwKICAgICAgInJlYWxtUm9sZXMiOiBbCiAgICAgICAgIm9mZmxpbmVfYWNjZXNzIiwKICAgICAgICAidW1hX2F1dGhvcml6YXRpb24iCiAgICAgIF0sCiAgICAgICJ1c2VybmFtZSI6ICJhZG1pbiIKICAgIH0sCiAgICB7CiAgICAgICJjbGllbnRSb2xlcyI6IHsKICAgICAgICAiYWNjb3VudCI6IFsKICAgICAgICAgICJtYW5hZ2UtYWNjb3VudCIsCiAgICAgICAgICAidmlldy1wcm9maWxlIgogICAgICAgIF0sCiAgICAgICAgImJyb2tlciI6IFsKICAgICAgICAgICJyZWFkLXRva2VuIgogICAgICAgIF0sCiAgICAgICAgInJlYWxtLW1hbmFnZW1lbnQiOiBbCiAgICAgICAgICAibWFuYWdlLXVzZXJzIiwKICAgICAgICAgICJtYW5hZ2UtY2xpZW50cyIsCiAgICAgICAgICAibWFuYWdlLWF1dGhvcml6YXRpb24iLAogICAgICAgICAgIm1hbmFnZS1ldmVudHMiLAogICAgICAgICAgIm1hbmFnZS1yZWFsbSIsCiAgICAgICAgICAiY3JlYXRlLWNsaWVudCIsCiAgICAgICAgICAiaW1wZXJzb25hdGlvbiIsCiAgICAgICAgICAicmVhbG0tYWRtaW4iCiAgICAgICAgXQogICAgICB9LAogICAgICAiY3JlZGVudGlhbHMiOiBbCiAgICAgICAgewogICAgICAgICAgInR5cGUiOiAicGFzc3dvcmQiLAogICAgICAgICAgInZhbHVlIjogInBhc3N3b3JkIgogICAgICAgIH0KICAgICAgXSwKICAgICAgImVtYWlsIjogInN1cGVyYWRtaW51c2VyQGV4YW1wbGUuY29tIiwKICAgICAgImVuYWJsZWQiOiB0cnVlLAogICAgICAiZmlyc3ROYW1lIjogIlN1cGVyIEFkbWluIiwKICAgICAgImxhc3ROYW1lIjogIlVzZXIiLAogICAgICAicmVhbG1Sb2xlcyI6IFsKICAgICAgICAiQUNUSVZJVElfVVNFUiIsCiAgICAgICAgIkFDVElWSVRJX0FETUlOIiwKICAgICAgICAib2ZmbGluZV9hY2Nlc3MiLAogICAgICAgICJ1bWFfYXV0aG9yaXphdGlvbiIKICAgICAgXSwKICAgICAgInVzZXJuYW1lIjogInN1cGVyYWRtaW51c2VyIgogICAgfSwKICAgIHsKICAgICAgImNsaWVudFJvbGVzIjogewogICAgICAgICJhY2NvdW50IjogWwogICAgICAgICAgIm1hbmFnZS1hY2NvdW50IiwKICAgICAgICAgICJ2aWV3LXByb2ZpbGUiCiAgICAgICAgXQogICAgICB9LAogICAgICAiY3JlZGVudGlhbHMiOiBbCiAgICAgICAgewogICAgICAgICAgInR5cGUiOiAicGFzc3dvcmQiLAogICAgICAgICAgInZhbHVlIjogInBhc3N3b3JkIgogICAgICAgIH0KICAgICAgXSwKICAgICAgImVtYWlsIjogImhydXNlckBleGFtcGxlLmNvbSIsCiAgICAgICJlbmFibGVkIjogdHJ1ZSwKICAgICAgImZpcnN0TmFtZSI6ICJIUiIsCiAgICAgICJncm91cHMiOiBbCiAgICAgICAgIi9ociIKICAgICAgXSwKICAgICAgImxhc3ROYW1lIjogIlVzZXIiLAogICAgICAicmVhbG1Sb2xlcyI6IFsKICAgICAgICAib2ZmbGluZV9hY2Nlc3MiLAogICAgICAgICJ1bWFfYXV0aG9yaXphdGlvbiIsCiAgICAgICAgIkFDVElWSVRJX1VTRVIiCiAgICAgIF0sCiAgICAgICJ1c2VybmFtZSI6ICJocnVzZXIiCiAgICB9LAogICAgewogICAgICAiY2xpZW50Um9sZXMiOiB7CiAgICAgICAgImFjY291bnQiOiBbCiAgICAgICAgICAibWFuYWdlLWFjY291bnQiLAogICAgICAgICAgInZpZXctcHJvZmlsZSIKICAgICAgICBdCiAgICAgIH0sCiAgICAgICJjcmVkZW50aWFscyI6IFsKICAgICAgICB7CiAgICAgICAgICAidHlwZSI6ICJwYXNzd29yZCIsCiAgICAgICAgICAidmFsdWUiOiAicGFzc3dvcmQiCiAgICAgICAgfQogICAgICBdLAogICAgICAiZW1haWwiOiAicHJvY2Vzc2FkbWludXNlckBleGFtcGxlLmNvbSIsCiAgICAgICJlbmFibGVkIjogdHJ1ZSwKICAgICAgImZpcnN0TmFtZSI6ICJQcm9jZXNzIEFkbWluIiwKICAgICAgImdyb3VwcyI6IFsKICAgICAgICAiL3Byb2Nlc3NhZG1pbiIKICAgICAgXSwKICAgICAgImxhc3ROYW1lIjogIlVzZXIiLAogICAgICAicmVhbG1Sb2xlcyI6IFsKICAgICAgICAib2ZmbGluZV9hY2Nlc3MiLAogICAgICAgICJ1bWFfYXV0aG9yaXphdGlvbiIsCiAgICAgICAgIkFDVElWSVRJX0FETUlOIgogICAgICBdLAogICAgICAidXNlcm5hbWUiOiAicHJvY2Vzc2FkbWludXNlciIKICAgIH0sCiAgICB7CiAgICAgICJjbGllbnRSb2xlcyI6IHsKICAgICAgICAiYWNjb3VudCI6IFsKICAgICAgICAgICJtYW5hZ2UtYWNjb3VudCIsCiAgICAgICAgICAidmlldy1wcm9maWxlIgogICAgICAgIF0KICAgICAgfSwKICAgICAgImNyZWRlbnRpYWxzIjogWwogICAgICAgIHsKICAgICAgICAgICJ0eXBlIjogInBhc3N3b3JkIiwKICAgICAgICAgICJ2YWx1ZSI6ICJwYXNzd29yZCIKICAgICAgICB9CiAgICAgIF0sCiAgICAgICJlbWFpbCI6ICJzYWxlc3VzZXJAZXhhbXBsZS5jb20iLAogICAgICAiZW5hYmxlZCI6IHRydWUsCiAgICAgICJmaXJzdE5hbWUiOiAiU2FsZXMiLAogICAgICAiZ3JvdXBzIjogWwogICAgICAgICIvc2FsZXMiCiAgICAgIF0sCiAgICAgICJsYXN0TmFtZSI6ICJVc2VyIiwKICAgICAgInJlYWxtUm9sZXMiOiBbCiAgICAgICAgIm9mZmxpbmVfYWNjZXNzIiwKICAgICAgICAidW1hX2F1dGhvcml6YXRpb24iLAogICAgICAgICJBQ1RJVklUSV9VU0VSIgogICAgICBdLAogICAgICAidXNlcm5hbWUiOiAic2FsZXN1c2VyIgogICAgfSwKICAgIHsKICAgICAgImNsaWVudFJvbGVzIjogewogICAgICAgICJhY2NvdW50IjogWwogICAgICAgICAgIm1hbmFnZS1hY2NvdW50IiwKICAgICAgICAgICJ2aWV3LXByb2ZpbGUiCiAgICAgICAgXQogICAgICB9LAogICAgICAiY3JlZGVudGlhbHMiOiBbCiAgICAgICAgewogICAgICAgICAgInR5cGUiOiAicGFzc3dvcmQiLAogICAgICAgICAgInZhbHVlIjogInBhc3N3b3JkIgogICAgICAgIH0KICAgICAgXSwKICAgICAgImVtYWlsIjogInRlc3R1c2VyQGV4YW1wbGUuY29tIiwKICAgICAgImVuYWJsZWQiOiB0cnVlLAogICAgICAiZmlyc3ROYW1lIjogIlRlc3QiLAogICAgICAiZ3JvdXBzIjogWwogICAgICAgICIvdGVzdGdyb3VwIgogICAgICBdLAogICAgICAibGFzdE5hbWUiOiAiVXNlciIsCiAgICAgICJyZWFsbVJvbGVzIjogWwogICAgICAgICJvZmZsaW5lX2FjY2VzcyIsCiAgICAgICAgInVtYV9hdXRob3JpemF0aW9uIiwKICAgICAgICAiQUNUSVZJVElfVVNFUiIKICAgICAgXSwKICAgICAgInVzZXJuYW1lIjogInRlc3R1c2VyIgogICAgfSwKICAgIHsKICAgICAgImNsaWVudFJvbGVzIjogewogICAgICAgICJhY2NvdW50IjogWwogICAgICAgICAgIm1hbmFnZS1hY2NvdW50IiwKICAgICAgICAgICJ2aWV3LXByb2ZpbGUiCiAgICAgICAgXQogICAgICB9LAogICAgICAiY3JlZGVudGlhbHMiOiBbCiAgICAgICAgewogICAgICAgICAgInR5cGUiOiAicGFzc3dvcmQiLAogICAgICAgICAgInZhbHVlIjogInBhc3N3b3JkIgogICAgICAgIH0KICAgICAgXSwKICAgICAgImVtYWlsIjogImhyYWRtaW5AZXhhbXBsZS5jb20iLAogICAgICAiZW5hYmxlZCI6IHRydWUsCiAgICAgICJmaXJzdE5hbWUiOiAiSFIiLAogICAgICAiZ3JvdXBzIjogWwogICAgICAgICIvaHIiCiAgICAgIF0sCiAgICAgICJsYXN0TmFtZSI6ICJBZG1pbiIsCiAgICAgICJyZWFsbVJvbGVzIjogWwogICAgICAgICJvZmZsaW5lX2FjY2VzcyIsCiAgICAgICAgInVtYV9hdXRob3JpemF0aW9uIiwKICAgICAgICAiQUNUSVZJVElfVVNFUiIsCiAgICAgICAgIkFDVElWSVRJX0FETUlOIgogICAgICBdLAogICAgICAidXNlcm5hbWUiOiAiaHJhZG1pbiIKICAgIH0sCiAgICB7CiAgICAgICJjbGllbnRSb2xlcyI6IHsKICAgICAgICAiYWNjb3VudCI6IFsKICAgICAgICAgICJtYW5hZ2UtYWNjb3VudCIsCiAgICAgICAgICAidmlldy1wcm9maWxlIgogICAgICAgIF0KICAgICAgfSwKICAgICAgImNyZWRlbnRpYWxzIjogWwogICAgICAgIHsKICAgICAgICAgICJ0eXBlIjogInBhc3N3b3JkIiwKICAgICAgICAgICJ2YWx1ZSI6ICJwYXNzd29yZCIKICAgICAgICB9CiAgICAgIF0sCiAgICAgICJlbWFpbCI6ICJ0ZXN0YWRtaW5AZXhhbXBsZS5jb20iLAogICAgICAiZW5hYmxlZCI6IHRydWUsCiAgICAgICJmaXJzdE5hbWUiOiAiVGVzdCIsCiAgICAgICJncm91cHMiOiBbCiAgICAgICAgIi90ZXN0Z3JvdXAiCiAgICAgIF0sCiAgICAgICJsYXN0TmFtZSI6ICJBZG1pbiIsCiAgICAgICJyZWFsbVJvbGVzIjogWwogICAgICAgICJvZmZsaW5lX2FjY2VzcyIsCiAgICAgICAgInVtYV9hdXRob3JpemF0aW9uIiwKICAgICAgICAiQUNUSVZJVElfVVNFUiIsCiAgICAgICAgIkFDVElWSVRJX0FETUlOIgogICAgICBdLAogICAgICAidXNlcm5hbWUiOiAidGVzdGFkbWluIgogICAgfQogIF0KfQ==
+---
+# Source: activiti-cloud-full-example/charts/activiti-cloud-identity/templates/configmap-startup.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: activiti-871-debug-k-startup
+  labels:
+    helm.sh/chart: activiti-cloud-identity-11.0.1
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/version: "1.6.0"
+    app.kubernetes.io/managed-by: Helm
+data:
+  keycloak.cli: |
+    embed-server --server-config=standalone-ha.xml --std-out=echo
+    batch
+    
+    echo Configuring node identifier
+    
+    ## Sets the node identifier to the node name (= pod name). Node identifiers have to be unique. They can have a
+    ## maximum length of 23 characters. Thus, the chart's fullname template truncates its length accordingly.
+    /subsystem=transactions:write-attribute(name=node-identifier, value=${jboss.node.name})
+    
+    echo Finished configuring node identifier
+    
+    run-batch
+    stop-embedded-server
+---
+# Source: activiti-cloud-full-example/charts/activiti-cloud-identity-adapter/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  annotations: {}
+  labels:
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: activiti-cloud-identity-adapter
+    helm.sh/chart: activiti-cloud-identity-adapter-8.7.1
+  name: identity-adapter
+spec:
+  ports:
+  - name: http
+    port: 80
+    protocol: TCP
+    targetPort: 8080
+  selector:
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/name: activiti-cloud-identity-adapter
+  type: ClusterIP
+---
+# Source: activiti-cloud-full-example/charts/activiti-cloud-identity/templates/service-headless.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: activiti-871-debug-k-headless
+  labels:
+    helm.sh/chart: activiti-cloud-identity-11.0.1
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/version: "1.6.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: headless
+spec:
+  type: ClusterIP
+  clusterIP: None
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/instance: activiti-871-debug
+---
+# Source: activiti-cloud-full-example/charts/activiti-cloud-identity/templates/service-http.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: activiti-871-debug-k-http
+  labels:
+    helm.sh/chart: activiti-cloud-identity-11.0.1
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/version: "1.6.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: http
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
+    - name: https
+      port: 8443
+      targetPort: https
+      protocol: TCP
+    - name: http-management
+      port: 9990
+      targetPort: http-management
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/instance: activiti-871-debug
+---
+# Source: activiti-cloud-full-example/charts/activiti-cloud-query/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  annotations: {}
+  labels:
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: activiti-cloud-query
+    helm.sh/chart: activiti-cloud-query-8.7.1
+  name: query
+spec:
+  ports:
+  - name: http
+    port: 80
+    protocol: TCP
+    targetPort: 8080
+  selector:
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/name: activiti-cloud-query
+  type: ClusterIP
+---
+# Source: activiti-cloud-full-example/charts/approval-workflow-runtime-bundle/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  annotations: {}
+  labels:
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: approval-workflow-runtime-bundle
+    helm.sh/chart: approval-workflow-runtime-bundle-8.7.1
+  name: rb-approval-workflow
+spec:
+  ports:
+  - name: http
+    port: 80
+    protocol: TCP
+    targetPort: 8080
+  selector:
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/name: approval-workflow-runtime-bundle
+  type: ClusterIP
+---
+# Source: activiti-cloud-full-example/charts/diagnostic-runtime-bundle/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  annotations: {}
+  labels:
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: diagnostic-runtime-bundle
+    helm.sh/chart: diagnostic-runtime-bundle-8.7.1
+  name: rb-diagnostic
+spec:
+  ports:
+  - name: http
+    port: 80
+    protocol: TCP
+    targetPort: 8080
+  selector:
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/name: diagnostic-runtime-bundle
+  type: ClusterIP
+---
+# Source: activiti-cloud-full-example/charts/activiti-cloud-identity-adapter/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: activiti-cloud-identity-adapter
+    helm.sh/chart: activiti-cloud-identity-adapter-8.7.1
+  name: activiti-871-debug-activiti-cloud-identity-adapter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: activiti-871-debug
+      app.kubernetes.io/name: activiti-cloud-identity-adapter
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: activiti-871-debug
+        app.kubernetes.io/name: activiti-cloud-identity-adapter
+    spec:
+      containers:
+      - env:
+        - name: JAVA_OPTS
+          value: '-Xmx1024m -Xms256m -XX:+UnlockExperimentalVMOptions -Dsun.zip.disableMemoryMapping=true
+            -XX:+UseParallelGC -XX:MinHeapFreeRatio=5 -XX:MaxHeapFreeRatio=10 -XX:GCTimeRatio=4
+            -XX:AdaptiveSizePolicyWeight=90 '
+        - name: SPRING_APPLICATION_NAME
+          value: identity-adapter
+        - name: ACT_KEYCLOAK_URL
+          value: http://host.docker.internal/auth
+        - name: ACT_KEYCLOAK_REALM
+          value: activiti
+        - name: ACT_KEYCLOAK_RESOURCE
+          value: activiti
+        - name: SPRING_DATASOURCE_URL
+          value: jdbc:postgresql://host.docker.internal:5432/activiti_identity_adapter_db
+        - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+          value: org.postgresql.Driver
+        - name: SPRING_DATASOURCE_USERNAME
+          value: admin
+        - name: SPRING_DATASOURCE_PASSWORD
+          value: admin
+        - name: SPRING_JPA_DATABASE_PLATFORM
+          value: org.hibernate.dialect.PostgreSQLDialect
+        - name: SPRING_JPA_GENERATE_DDL
+          value: "false"
+        - name: SPRING_JPA_HIBERNATE_DDL_AUTO
+          value: validate
+        - name: ACTIVITI_KEYCLOAK_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              key: clientId
+              name: activiti-keycloak-client
+        - name: ACTIVITI_KEYCLOAK_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              key: clientSecret
+              name: activiti-keycloak-client
+        - name: SERVER_SERVLET_CONTEXTPATH
+          value: /identity-adapter-service
+        - name: SERVER_USEFORWARDHEADERS
+          value: "true"
+        - name: SERVER_TOMCAT_INTERNALPROXIES
+          value: .*
+        image: activiti/activiti-cloud-identity-adapter:8.7.1
+        imagePullPolicy: Always
+        livenessProbe:
+          failureThreshold: 4
+          httpGet:
+            path: /identity-adapter-service/actuator/health/liveness
+            port: 8080
+          initialDelaySeconds: 60
+          periodSeconds: 15
+          successThreshold: 1
+          timeoutSeconds: 4
+        name: activiti-cloud-identity-adapter
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          failureThreshold: 4
+          httpGet:
+            path: /identity-adapter-service/actuator/health/readiness
+            port: 8080
+          initialDelaySeconds: 20
+          periodSeconds: 15
+          successThreshold: 1
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: "1"
+            memory: 1024Mi
+          requests:
+            cpu: 400m
+            memory: 512Mi
+        securityContext: {}
+        volumeMounts: null
+      terminationGracePeriodSeconds: 20
+      volumes: null
+---
+# Source: activiti-cloud-full-example/charts/approval-workflow-runtime-bundle/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: approval-workflow-runtime-bundle
+    helm.sh/chart: approval-workflow-runtime-bundle-8.7.1
+  name: activiti-871-debug-approval-workflow-runtime-bundle
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: activiti-871-debug
+      app.kubernetes.io/name: approval-workflow-runtime-bundle
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: activiti-871-debug
+        app.kubernetes.io/name: approval-workflow-runtime-bundle
+    spec:
+      containers:
+      - env:
+        - name: JAVA_OPTS
+          value: '-Xmx2048m -Xms512m -XX:+UnlockExperimentalVMOptions -Dsun.zip.disableMemoryMapping=true
+            -XX:+UseParallelGC -XX:MinHeapFreeRatio=5 -XX:MaxHeapFreeRatio=10 -XX:GCTimeRatio=4
+            -XX:AdaptiveSizePolicyWeight=90 '
+        - name: SPRING_APPLICATION_NAME
+          value: rb-approval-workflow
+        - name: ACTIVITI_CLOUD_MESSAGING_BROKER
+          value: kafka
+        - name: SPRING_CLOUD_STREAM_KAFKA_BINDER_BROKERS
+          value: host.docker.internal:19092
+        - name: SPRING_CLOUD_STREAM_KAFKA_BINDER_DEFAULTBROKERPORT
+          value: "9092"
+        - name: ACT_AUDIT_PRODUCER_TRANSACTION_ID_PREFIX
+          value: ""
+        - name: ACTIVITI_CLOUD_MESSAGING_DESTINATION_SEPARATOR
+          value: _
+        - name: ACTIVITI_CLOUD_MESSAGING_DESTINATION_TRANSFORMERS_ENABLED
+          value: "false"
+        - name: ACTIVITI_CLOUD_MESSAGING_DESTINATION_TRANSFORMERS
+          value: toLowerCase,escapeIllegalChars
+        - name: ACTIVITI_CLOUD_MESSAGING_DESTINATION_ILLEGAL_CHARS_REGEX
+          value: '[\t\s*#:]'
+        - name: ACTIVITI_CLOUD_MESSAGING_DESTINATION_ILLEGAL_CHARS_REPLACEMENT
+          value: '-'
+        - name: ACT_KEYCLOAK_URL
+          value: http://host.docker.internal/auth
+        - name: ACT_KEYCLOAK_REALM
+          value: activiti
+        - name: ACT_KEYCLOAK_RESOURCE
+          value: activiti
+        - name: SPRING_DATASOURCE_URL
+          value: jdbc:postgresql://host.docker.internal:5432/activiti_approval_workflow_db
+        - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+          value: org.postgresql.Driver
+        - name: SPRING_DATASOURCE_USERNAME
+          value: admin
+        - name: SPRING_DATASOURCE_PASSWORD
+          value: admin
+        - name: SPRING_JPA_DATABASE_PLATFORM
+          value: org.hibernate.dialect.PostgreSQLDialect
+        - name: SPRING_JPA_GENERATE_DDL
+          value: "false"
+        - name: SPRING_JPA_HIBERNATE_DDL_AUTO
+          value: validate
+        - name: ACTIVITI_KEYCLOAK_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              key: clientId
+              name: activiti-keycloak-client
+        - name: ACTIVITI_KEYCLOAK_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              key: clientSecret
+              name: activiti-keycloak-client
+        - name: SERVER_SERVLET_CONTEXTPATH
+          value: /rb-approval-workflow
+        - name: SERVER_USEFORWARDHEADERS
+          value: "true"
+        - name: SERVER_TOMCAT_INTERNALPROXIES
+          value: .*
+        image: approval-workflow-runtime-bundle:latest
+        imagePullPolicy: Never
+        livenessProbe:
+          failureThreshold: 4
+          httpGet:
+            path: /rb-approval-workflow/actuator/health/liveness
+            port: 8080
+          initialDelaySeconds: 60
+          periodSeconds: 15
+          successThreshold: 1
+          timeoutSeconds: 4
+        name: approval-workflow-runtime-bundle
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          failureThreshold: 4
+          httpGet:
+            path: /rb-approval-workflow/actuator/health/readiness
+            port: 8080
+          initialDelaySeconds: 20
+          periodSeconds: 15
+          successThreshold: 1
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: "2"
+            memory: 2048Mi
+          requests:
+            cpu: 200m
+            memory: 512Mi
+        securityContext: {}
+        volumeMounts:
+        - mountPath: /opt/config/
+          name: config
+      initContainers:
+      - args:
+        - -c
+        - |
+          echo activiti.cloud.messaging.broker=kafka >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partitioned=true >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partition-count=1 >> $APPLICATION_PROPERTIES
+        command:
+        - sh
+        env:
+        - name: APPLICATION_PROPERTIES
+          value: /opt/config/application.properties
+        image: docker.io/busybox:1.32
+        imagePullPolicy: IfNotPresent
+        name: config-producer
+        resources:
+          limits:
+            cpu: 10m
+            memory: 16Mi
+          requests:
+            cpu: 10m
+            memory: 16Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsGroup: 1000
+          runAsNonRoot: true
+          runAsUser: 1000
+        volumeMounts:
+        - mountPath: /opt/config/
+          name: config
+      terminationGracePeriodSeconds: 20
+      volumes:
+      - emptyDir: {}
+        name: config
+---
+# Source: activiti-cloud-full-example/charts/diagnostic-runtime-bundle/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: diagnostic-runtime-bundle
+    helm.sh/chart: diagnostic-runtime-bundle-8.7.1
+  name: activiti-871-debug-diagnostic-runtime-bundle
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: activiti-871-debug
+      app.kubernetes.io/name: diagnostic-runtime-bundle
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: activiti-871-debug
+        app.kubernetes.io/name: diagnostic-runtime-bundle
+    spec:
+      containers:
+      - env:
+        - name: JAVA_OPTS
+          value: '-Xmx2048m -Xms512m -XX:+UnlockExperimentalVMOptions -Dsun.zip.disableMemoryMapping=true
+            -XX:+UseParallelGC -XX:MinHeapFreeRatio=5 -XX:MaxHeapFreeRatio=10 -XX:GCTimeRatio=4
+            -XX:AdaptiveSizePolicyWeight=90 '
+        - name: SPRING_APPLICATION_NAME
+          value: rb-diagnostic
+        - name: ACTIVITI_CLOUD_MESSAGING_BROKER
+          value: kafka
+        - name: SPRING_CLOUD_STREAM_KAFKA_BINDER_BROKERS
+          value: host.docker.internal:19092
+        - name: SPRING_CLOUD_STREAM_KAFKA_BINDER_DEFAULTBROKERPORT
+          value: "9092"
+        - name: ACT_AUDIT_PRODUCER_TRANSACTION_ID_PREFIX
+          value: ""
+        - name: ACTIVITI_CLOUD_MESSAGING_DESTINATION_SEPARATOR
+          value: _
+        - name: ACTIVITI_CLOUD_MESSAGING_DESTINATION_TRANSFORMERS_ENABLED
+          value: "false"
+        - name: ACTIVITI_CLOUD_MESSAGING_DESTINATION_TRANSFORMERS
+          value: toLowerCase,escapeIllegalChars
+        - name: ACTIVITI_CLOUD_MESSAGING_DESTINATION_ILLEGAL_CHARS_REGEX
+          value: '[\t\s*#:]'
+        - name: ACTIVITI_CLOUD_MESSAGING_DESTINATION_ILLEGAL_CHARS_REPLACEMENT
+          value: '-'
+        - name: ACT_KEYCLOAK_URL
+          value: http://host.docker.internal/auth
+        - name: ACT_KEYCLOAK_REALM
+          value: activiti
+        - name: ACT_KEYCLOAK_RESOURCE
+          value: activiti
+        - name: SPRING_DATASOURCE_URL
+          value: jdbc:postgresql://host.docker.internal:5432/activiti_diagnostic_db
+        - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+          value: org.postgresql.Driver
+        - name: SPRING_DATASOURCE_USERNAME
+          value: admin
+        - name: SPRING_DATASOURCE_PASSWORD
+          value: admin
+        - name: SPRING_JPA_DATABASE_PLATFORM
+          value: org.hibernate.dialect.PostgreSQLDialect
+        - name: SPRING_JPA_GENERATE_DDL
+          value: "false"
+        - name: SPRING_JPA_HIBERNATE_DDL_AUTO
+          value: validate
+        - name: ACTIVITI_KEYCLOAK_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              key: clientId
+              name: activiti-keycloak-client
+        - name: ACTIVITI_KEYCLOAK_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              key: clientSecret
+              name: activiti-keycloak-client
+        - name: SERVER_SERVLET_CONTEXTPATH
+          value: /rb-diagnostic
+        - name: SERVER_USEFORWARDHEADERS
+          value: "true"
+        - name: SERVER_TOMCAT_INTERNALPROXIES
+          value: .*
+        image: diagnostic-runtime-bundle:latest
+        imagePullPolicy: Never
+        livenessProbe:
+          failureThreshold: 4
+          httpGet:
+            path: /rb-diagnostic/actuator/health/liveness
+            port: 8080
+          initialDelaySeconds: 60
+          periodSeconds: 15
+          successThreshold: 1
+          timeoutSeconds: 4
+        name: diagnostic-runtime-bundle
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          failureThreshold: 4
+          httpGet:
+            path: /rb-diagnostic/actuator/health/readiness
+            port: 8080
+          initialDelaySeconds: 20
+          periodSeconds: 15
+          successThreshold: 1
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: "2"
+            memory: 2048Mi
+          requests:
+            cpu: 200m
+            memory: 512Mi
+        securityContext: {}
+        volumeMounts:
+        - mountPath: /opt/config/
+          name: config
+      initContainers:
+      - args:
+        - -c
+        - |
+          echo activiti.cloud.messaging.broker=kafka >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partitioned=true >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partition-count=1 >> $APPLICATION_PROPERTIES
+        command:
+        - sh
+        env:
+        - name: APPLICATION_PROPERTIES
+          value: /opt/config/application.properties
+        image: docker.io/busybox:1.32
+        imagePullPolicy: IfNotPresent
+        name: config-producer
+        resources:
+          limits:
+            cpu: 10m
+            memory: 16Mi
+          requests:
+            cpu: 10m
+            memory: 16Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsGroup: 1000
+          runAsNonRoot: true
+          runAsUser: 1000
+        volumeMounts:
+        - mountPath: /opt/config/
+          name: config
+      terminationGracePeriodSeconds: 20
+      volumes:
+      - emptyDir: {}
+        name: config
+---
+# Source: activiti-cloud-full-example/charts/activiti-cloud-identity/templates/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: activiti-871-debug-k
+  labels:
+    helm.sh/chart: activiti-cloud-identity-11.0.1
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/version: "1.6.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+      app.kubernetes.io/instance: activiti-871-debug
+  replicas: 1
+  serviceName: activiti-871-debug-k-headless
+  podManagementPolicy: Parallel
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        checksum/config-startup: 5e8d7f535ba691a77cedeaf4c461efe963ebfab9a54fe282cf6d56cb0f6c788d
+        checksum/secrets: 44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a
+      labels:
+        app.kubernetes.io/name: keycloak
+        app.kubernetes.io/instance: activiti-871-debug
+    spec:
+      containers:
+        - name: keycloak
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+          image: "alfresco/alfresco-identity-service:1.6.0"
+          imagePullPolicy: IfNotPresent
+          command:
+            []
+          args:
+            []
+          env:
+            - name: KEYCLOAK_USER
+              value: admin
+            - name: KEYCLOAK_PASSWORD
+              value: admin
+            - name: PROXY_ADDRESS_FORWARDING
+              value: "true"
+            - name: KEYCLOAK_IMPORT
+              value: /realm/realm.json
+            - name: DB_VENDOR
+              value: POSTGRES
+            - name: DB_ADDR
+              value: host.docker.internal
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_DATABASE
+              value: activiti_identity_db
+            - name: DB_USER
+              value: admin
+            - name: DB_PASSWORD
+              value: admin
+            
+          envFrom:
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+            - name: https
+              containerPort: 8443
+              protocol: TCP
+            - name: http-management
+              containerPort: 9990
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /auth/
+              port: http
+            initialDelaySeconds: 0
+            timeoutSeconds: 5
+            
+          readinessProbe:
+            httpGet:
+              path: /auth/realms/master
+              port: http
+            initialDelaySeconds: 30
+            timeoutSeconds: 1
+            
+          startupProbe:
+            httpGet:
+              path: /auth/
+              port: http
+            initialDelaySeconds: 30
+            timeoutSeconds: 1
+            failureThreshold: 60
+            periodSeconds: 5
+            
+          resources:
+            limits:
+              memory: 1024Mi
+            requests:
+              memory: 750Mi
+          volumeMounts:
+            - name: startup
+              mountPath: "/opt/jboss/startup-scripts/keycloak.cli"
+              subPath: "keycloak.cli"
+              readOnly: true
+            - name: realm-secret
+              mountPath: "/realm/"
+              readOnly: true
+            
+      serviceAccountName: default
+      securityContext:
+        fsGroup: 1000
+      enableServiceLinks: true
+      restartPolicy: Always
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: keycloak
+                  app.kubernetes.io/instance: activiti-871-debug
+                matchExpressions:
+                  - key: app.kubernetes.io/component
+                    operator: NotIn
+                    values:
+                      - test
+              topologyKey: kubernetes.io/hostname
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: keycloak
+                    app.kubernetes.io/instance: activiti-871-debug
+                  matchExpressions:
+                    - key: app.kubernetes.io/component
+                      operator: NotIn
+                      values:
+                        - test
+                topologyKey: failure-domain.beta.kubernetes.io/zone
+        
+      terminationGracePeriodSeconds: 60
+      volumes:
+        - name: startup
+          configMap:
+            name: activiti-871-debug-k-startup
+            defaultMode: 0555
+            items:
+              - key: keycloak.cli
+                path: keycloak.cli
+        - name: realm-secret
+          secret:
+            secretName: realm-secret
+---
+# Source: activiti-cloud-full-example/charts/activiti-cloud-query/templates/deployment.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: activiti-cloud-query
+    helm.sh/chart: activiti-cloud-query-8.7.1
+  name: activiti-871-debug-activiti-cloud-query
+spec:
+  podManagementPolicy: Parallel
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: activiti-871-debug
+      app.kubernetes.io/name: activiti-cloud-query
+  serviceName: query
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: activiti-871-debug
+        app.kubernetes.io/name: activiti-cloud-query
+    spec:
+      containers:
+      - env:
+        - name: JAVA_OPTS
+          value: '-Xmx2048m -Xms512m -XX:+UnlockExperimentalVMOptions -Dsun.zip.disableMemoryMapping=true
+            -XX:+UseParallelGC -XX:MinHeapFreeRatio=5 -XX:MaxHeapFreeRatio=10 -XX:GCTimeRatio=4
+            -XX:AdaptiveSizePolicyWeight=90 '
+        - name: SPRING_APPLICATION_NAME
+          value: query
+        - name: ACTIVITI_CLOUD_MESSAGING_BROKER
+          value: kafka
+        - name: SPRING_CLOUD_STREAM_KAFKA_BINDER_BROKERS
+          value: host.docker.internal:19092
+        - name: SPRING_CLOUD_STREAM_KAFKA_BINDER_DEFAULTBROKERPORT
+          value: "9092"
+        - name: ACT_AUDIT_PRODUCER_TRANSACTION_ID_PREFIX
+          value: ""
+        - name: ACTIVITI_CLOUD_MESSAGING_DESTINATION_SEPARATOR
+          value: _
+        - name: ACTIVITI_CLOUD_MESSAGING_DESTINATION_TRANSFORMERS_ENABLED
+          value: "false"
+        - name: ACTIVITI_CLOUD_MESSAGING_DESTINATION_TRANSFORMERS
+          value: toLowerCase,escapeIllegalChars
+        - name: ACTIVITI_CLOUD_MESSAGING_DESTINATION_ILLEGAL_CHARS_REGEX
+          value: '[\t\s*#:]'
+        - name: ACTIVITI_CLOUD_MESSAGING_DESTINATION_ILLEGAL_CHARS_REPLACEMENT
+          value: '-'
+        - name: ACT_KEYCLOAK_URL
+          value: http://host.docker.internal/auth
+        - name: ACT_KEYCLOAK_REALM
+          value: activiti
+        - name: ACT_KEYCLOAK_RESOURCE
+          value: activiti
+        - name: SPRING_DATASOURCE_URL
+          value: jdbc:postgresql://host.docker.internal:5432/activiti_query_db
+        - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+          value: org.postgresql.Driver
+        - name: SPRING_DATASOURCE_USERNAME
+          value: admin
+        - name: SPRING_DATASOURCE_PASSWORD
+          value: admin
+        - name: SPRING_JPA_DATABASE_PLATFORM
+          value: org.hibernate.dialect.PostgreSQLDialect
+        - name: SPRING_JPA_GENERATE_DDL
+          value: "false"
+        - name: SPRING_JPA_HIBERNATE_DDL_AUTO
+          value: none
+        - name: SPRING_LIQUIBASE_ENABLED
+          value: "false"
+        - name: ACTIVITI_KEYCLOAK_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              key: clientId
+              name: activiti-keycloak-client
+        - name: ACTIVITI_KEYCLOAK_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              key: clientSecret
+              name: activiti-keycloak-client
+        - name: GRAPHIQL_GRAPHQL_WEB_PATH
+          value: /notifications/graphql
+        - name: GRAPHIQL_GRAPHQL_WS_PATH
+          value: /notifications/ws/graphql
+        - name: SERVER_SERVLET_CONTEXTPATH
+          value: /
+        - name: SERVER_USEFORWARDHEADERS
+          value: "true"
+        - name: SERVER_TOMCAT_INTERNALPROXIES
+          value: .*
+        - name: ACTIVITI_CLOUD_SWAGGER_QUERYBASEPATH
+          value: /query
+        - name: ACTIVITI_CLOUD_SWAGGER_AUDITBASEPATH
+          value: /audit
+        image: activiti/activiti-cloud-query:8.7.1
+        imagePullPolicy: Always
+        livenessProbe:
+          failureThreshold: 4
+          httpGet:
+            path: /actuator/health/liveness
+            port: 8080
+          initialDelaySeconds: 60
+          periodSeconds: 15
+          successThreshold: 1
+          timeoutSeconds: 4
+        name: activiti-cloud-query
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          failureThreshold: 4
+          httpGet:
+            path: /actuator/health/readiness
+            port: 8080
+          initialDelaySeconds: 20
+          periodSeconds: 15
+          successThreshold: 1
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: "1.5"
+            memory: 2048Mi
+          requests:
+            cpu: 200m
+            memory: 512Mi
+        securityContext: {}
+        volumeMounts:
+        - mountPath: /opt/config/
+          name: config
+      initContainers:
+      - args:
+        - -c
+        - |
+          echo activiti.cloud.messaging.broker=kafka >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partitioned=true >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.partition-count=1 >> $APPLICATION_PROPERTIES
+          echo activiti.cloud.messaging.instance-index=${HOSTNAME##*-} >> $APPLICATION_PROPERTIES
+        command:
+        - sh
+        env:
+        - name: APPLICATION_PROPERTIES
+          value: /opt/config/application.properties
+        image: docker.io/busybox:1.32
+        imagePullPolicy: IfNotPresent
+        name: config-consumer
+        resources:
+          limits:
+            cpu: 10m
+            memory: 16Mi
+          requests:
+            cpu: 10m
+            memory: 16Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsGroup: 1000
+          runAsNonRoot: true
+          runAsUser: 1000
+        volumeMounts:
+        - mountPath: /opt/config/
+          name: config
+      - args:
+        - -jar
+        - liquibase.jar
+        env:
+        - name: SPRING_DATASOURCE_URL
+          value: jdbc:postgresql://host.docker.internal:5432/activiti_query_db
+        - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+          value: org.postgresql.Driver
+        - name: SPRING_DATASOURCE_USERNAME
+          value: admin
+        - name: SPRING_DATASOURCE_PASSWORD
+          value: admin
+        image: activiti/activiti-cloud-query:8.7.1
+        imagePullPolicy: IfNotPresent
+        name: liquibase
+      terminationGracePeriodSeconds: 20
+      volumes:
+      - emptyDir: {}
+        name: config
+  updateStrategy:
+    type: RollingUpdate
+---
+# Source: activiti-cloud-full-example/charts/activiti-cloud-identity-adapter/templates/ingress.yaml
+apiVersion: extensions/v1beta1
+kind: Ingress
+metadata:
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/cors-allow-headers: Authorization, Content-Type, Accept
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+  labels:
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: activiti-cloud-identity-adapter
+    helm.sh/chart: activiti-cloud-identity-adapter-8.7.1
+  name: activiti-871-debug-activiti-cloud-identity-adapter
+spec:
+  rules:
+  - host: host.docker.internal
+    http:
+      paths:
+      - backend:
+          serviceName: identity-adapter
+          servicePort: 80
+        path: /identity-adapter-service
+---
+# Source: activiti-cloud-full-example/charts/activiti-cloud-identity/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1beta1
+kind: Ingress
+metadata:
+  name: activiti-871-debug-k
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+    nginx.ingress.kubernetes.io/affinity: "cookie"
+    nginx.ingress.kubernetes.io/enable-cors: "false"
+    nginx.ingress.kubernetes.io/proxy-buffer-size: "128k"
+    nginx.ingress.kubernetes.io/session-cookie-hash: "sha1"
+    nginx.ingress.kubernetes.io/session-cookie-name: "identity_affinity_route"
+  labels:
+    helm.sh/chart: activiti-cloud-identity-11.0.1
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/version: "1.6.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  rules:
+    - host: "host.docker.internal"
+      http:
+        paths:
+          - path: /auth
+            backend:
+              serviceName: activiti-871-debug-k-http
+              servicePort: http
+---
+# Source: activiti-cloud-full-example/charts/activiti-cloud-query/templates/ingress.yaml
+apiVersion: extensions/v1beta1
+kind: Ingress
+metadata:
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/affinity: cookie
+    nginx.ingress.kubernetes.io/cors-allow-headers: Authorization, Content-Type, Accept
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /$1
+    nginx.ingress.kubernetes.io/session-cookie-change-on-failure: "true"
+    nginx.ingress.kubernetes.io/session-cookie-name: activiti-cloud-query-session
+    nginx.ingress.kubernetes.io/use-regex: "true"
+  labels:
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: activiti-cloud-query
+    helm.sh/chart: activiti-cloud-query-8.7.1
+  name: activiti-871-debug-activiti-cloud-query
+spec:
+  rules:
+  - host: host.docker.internal
+    http:
+      paths:
+      - backend:
+          serviceName: query
+          servicePort: 80
+        path: /query/?(.*)
+      - backend:
+          serviceName: query
+          servicePort: 80
+        path: /audit/?(.*)
+      - backend:
+          serviceName: query
+          servicePort: 80
+        path: /notifications/?(.*)
+---
+# Source: activiti-cloud-full-example/charts/approval-workflow-runtime-bundle/templates/ingress.yaml
+apiVersion: extensions/v1beta1
+kind: Ingress
+metadata:
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/cors-allow-headers: Authorization, Content-Type, Accept
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+  labels:
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: approval-workflow-runtime-bundle
+    helm.sh/chart: approval-workflow-runtime-bundle-8.7.1
+  name: activiti-871-debug-approval-workflow-runtime-bundle
+spec:
+  rules:
+  - host: host.docker.internal
+    http:
+      paths:
+      - backend:
+          serviceName: rb-approval-workflow
+          servicePort: 80
+        path: /rb-approval-workflow
+---
+# Source: activiti-cloud-full-example/charts/diagnostic-runtime-bundle/templates/ingress.yaml
+apiVersion: extensions/v1beta1
+kind: Ingress
+metadata:
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/cors-allow-headers: Authorization, Content-Type, Accept
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+  labels:
+    app.kubernetes.io/instance: activiti-871-debug
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: diagnostic-runtime-bundle
+    helm.sh/chart: diagnostic-runtime-bundle-8.7.1
+  name: activiti-871-debug-diagnostic-runtime-bundle
+spec:
+  rules:
+  - host: host.docker.internal
+    http:
+      paths:
+      - backend:
+          serviceName: rb-diagnostic
+          servicePort: 80
+        path: /rb-diagnostic
+
+NOTES:
+-              _   _       _ _   _    _____ _                 _
+     /\       | | (_)     (_) | (_)  / ____| |               | |
+    /  \   ___| |_ ___   ___| |_ _  | |    | | ___  _   _  __| |
+   / /\ \ / __| __| \ \ / / | __| | | |    | |/ _ \| | | |/ _` |
+  / ____ \ (__| |_| |\ V /| | |_| | | |____| | (_) | |_| | (_| |
+ /_/    \_\___|\__|_| \_/ |_|\__|_|  \_____|_|\___/ \__,_|\__,_|
+ Version: 8.7.1
+
+Thank you for installing activiti-cloud-full-example-8.7.1
+
+Your release is named activiti-871-debug.
+
+To learn more about the release, try:
+
+  $ helm status activiti-871-debug
+  $ helm get activiti-871-debug
+
+Get the application URLs:
+
+Activiti Gateway         : http://host.docker.internal
+Activiti Identity        : http://host.docker.internal/auth
+
+Activiti Approval RB     : http://host.docker.internal/rb-approval-workflow
+Activiti Diagnostic RB   : http://host.docker.internal/rb-diagnostic
+Activiti Query           : http://host.docker.internal/query
+Activiti Audit           : http://host.docker.internal/audit
+Notifications GraphiQL   : http://host.docker.internal/notifications/graphiql
+Notifications WebSockets : http://host.docker.internal/notifications/ws/graphql
+Notifications Graphql    : http://host.docker.internal/notifications/graphql
+
+To see deployment status, try:
+
+  $ kubectl get pods -n activiti-debug
